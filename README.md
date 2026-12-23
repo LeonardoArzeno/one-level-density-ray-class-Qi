@@ -1,6 +1,10 @@
 # One-Level Density with Extended Support and Non-Vanishing Beyond 50% for Ray Class L-Functions over $\mathbb{Q}(i)$
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25555106.svg)](https://doi.org/10.5281/zenodo.25555106)
+
 **Author:** Leonardo Arzeno ([ORCID: 0009-0006-0536-4673](https://orcid.org/0009-0006-0536-4673))
+**Zenodo Preprint (v1.0.0):** [https://doi.org/10.5281/zenodo.25555106](https://doi.org/10.5281/zenodo.25555106) (Concept DOI: [10.5281/zenodo.25555105](https://doi.org/10.5281/zenodo.25555105))
+**GitHub Release:** [v1.0.0](https://github.com/LeonardoArzeno/one-level-density-ray-class-Qi/releases/tag/v1.0.0)
 
 ## Main Results
 

@@ -1,0 +1,686 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{bm}
+\usepackage{xcolor}
+\usepackage[margin=1.0in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathrm{N}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\PSL}{\mathrm{PSL}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\ep}{\varepsilon}
+\newcommand{\cond}{\operatorname{cond}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\ud}{\mathbf{u}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\Ree}{\operatorname{Re}}
+\newcommand{\Imm}{\operatorname{Im}}
+
+\title[One-Level Density with Extended Support over $\Q(i)$]{One-Level Density with Extended Support and Non-Vanishing Beyond $50\%$ for Ray Class $L$-Functions over $\Q(i)$}
+
+\author{Leonardo Arzeno}
+\thanks{ORCID: \href{https://orcid.org/0009-0006-0536-4673}{0009-0006-0536-4673}.}
+
+\date{December 23, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We unconditionally extend the support of the one-level density of low-lying zeros of primitive ray class $L$-functions $L(s, \chi)$ over the Gaussian field $K = \Q(i)$, averaged over conductors $\mathfrak{f} \subseteq \Z[i]$ with $\N(\mathfrak{f}) \in [Q/2, Q]$, past the $(-2, 2)$ diagonal range to
+\[
+  \supp \widehat{\phi} \subset \left(-2 - \frac{50}{1093},\; 2 + \frac{50}{1093}\right) \approx (-2.045746,\; 2.045746).
+\]
+This provides the first unconditional extension of the one-level density support beyond the diagonal range $(-2, 2)$ for a family of $L$-functions over a number field other than $\Q$, transferring the dispersion method of Drappeau--Pratt--Radziwi\l\l~\cite{DPR23} to $\Z[i]$. Key ingredients include: (i) a quintilinear Kloosterman-fraction estimate with congruence conditions over $\Z[i]$ (Theorem~\ref{thm:quintilinear-Zi}), obtained by combining Lokvenec-Guleska's Kuznetsov sum formula for Hecke congruence subgroups $\Gamma_0(\mathfrak{q}) \le \SL_2(\Z[i])$ with arbitrary nebentypus character $\chi$~\cite{LG04}, Watt's weighted spectral large sieve inequalities over $\SL_2(\Z[i])$~\cite{Wat13,Wat14} (whose regular and exceptional kernels we verify match~\cite[Proposition~3.1]{DPR23} identically), and Blomer--Brumley's spectral gap $\vartheta = \frac{7}{32}$ over number fields~\cite{BB11}; and (ii) Gaussian-integer Linnik dispersion with Heath-Brown's combinatorial decomposition and exact two-dimensional Poisson summation.
+
+As a consequence, assuming the Generalized Riemann Hypothesis (GRH) for ray class $L$-functions over $\Q(i)$, at least
+\[
+  \frac{1143}{2236} - o(1) = 0.51118068\ldots - o(1) > 51.1\%
+\]
+of primitive ray class characters $\chi \pmod{\mathfrak{f}}$ with $\N(\mathfrak{f}) \in [Q/2, Q]$ satisfy $L(\frac12, \chi) \neq 0$, breaking the $50\%$ diagonal non-vanishing barrier for ray class $L$-functions for the first time. All spectral-kernel identities, exponent optimizations (for Blomer--Brumley $\theta = \frac{7}{64}$, Kim--Shahidi $\theta = \frac19$, and Selberg $\theta = 0$), simultaneous parameter existence, radial parity / Atkin--Lehner identities, and Heath-Brown's combinatorial trichotomy are verified in Python/SymPy and formally certified in Lean~4 with zero \texttt{sorry}.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+The Katz--Sarnak philosophy~\cite{KS99} predicts that the distribution of low-lying zeros of natural families $\mathcal{F}$ of automorphic $L$-functions matches the scaling limit of eigenvalues near $1$ of a classical compact group $G(\mathcal{F}) \in \{\mathrm{U}, \mathrm{O}, \mathrm{SO}(\mathrm{even}), \mathrm{SO}(\mathrm{odd}), \mathrm{Sp}\}$. For a smooth even Schwartz test function $\phi$ and a unitary family $\mathcal{F}$ of analytic conductor $\asymp Q$, the one-level density conjecture asserts that
+\begin{equation}\label{eq:ks-conj}
+  \frac{1}{\#\mathcal{F}} \sum_{\pi \in \mathcal{F}} \sum_{\rho_\pi} \phi\!\left(\frac{(\rho_\pi - \frac12)\log Q}{2\pi i}\right) \longrightarrow \int_\R \phi(x)\,dx = \widehat{\phi}(0),
+\end{equation}
+where $\rho_\pi$ runs over the nontrivial zeros of $L(s, \pi)$ (written $\rho_\pi = \frac12 + i\gamma_\pi$ with $\gamma_\pi \in \C$ when GRH is not assumed).
+
+In every known family, a direct application of the underlying trace formula (or character orthogonality) yields~\eqref{eq:ks-conj} up to a family-dependent ``diagonal'' threshold $\supp\widehat{\phi} \subset (-\sigma_0, \sigma_0)$ (for instance $\sigma_0 = 1$ for orthogonal or symplectic families of cusp forms, and $\sigma_0 = 2$ for unitary families of Dirichlet or ray class characters averaged over moduli). For primitive Dirichlet characters $\chi \pmod q$ averaged over $q \in [Q/2, Q]$, character orthogonality and the large sieve give the diagonal range $(-2, 2)$ unconditionally (cf.~\cite{HR03,FM15}). Under GRH, the Beurling--Selberg extremal problem for $\phi \ge 0$, $\phi(0) = 1$, $\supp\widehat{\phi} \subset (-\sigma, \sigma)$ yields the central non-vanishing lower bound $\ge 1 - \sigma^{-1} - o(1)$, so for this unitary family $\sigma_0 = 2$ corresponds precisely to the $50\%$ non-vanishing barrier.
+
+In a breakthrough work, Drappeau, Pratt, and Radziwi\l\l~\cite{DPR23} gave the first unconditional extension of the one-level density support past the diagonal range $(-2, 2)$ for Dirichlet $L$-functions, establishing~\eqref{eq:ks-conj} for primitive Dirichlet characters modulo $q \in [Q/2, Q]$ whenever $\supp\widehat{\phi} \subset (-2 - \frac{50}{1093},\; 2 + \frac{50}{1093})$, and deducing under GRH that strictly more than $51.1\%$ ($\ge \frac{1143}{2236} - o(1)$) of central values $L(\frac12, \chi)$ do not vanish.
+
+Over imaginary quadratic fields $K$, the natural $\GL_1(\mathbb{A}_K)$ analogue is the unitary family of primitive ray class characters $\chi \pmod{\mathfrak{f}}$ (finite-order Hecke characters of conductor $\mathfrak{f} \subseteq \OO_K$). Unconditional central non-vanishing proportions for fixed conductors over imaginary quadratic fields have progressed from $\gg (\log \N(\mathfrak{f}))^{-1}$ (Gao--Zhao~\cite{GZ21}) to $1/3 - o_K(1)$ (Ye--Zhuang~\cite{YZ26}) and recently to $0.3411+$ for all admissible ideals and $0.38466+$ for squarefree conductors (Arzeno~\cite{Arz26e}). For low-lying zeros, Gao and Zhao~\cite{GZ21} established the one-level density for unitary families of Hecke $L$-functions in the diagonal range, where direct orthogonality and lattice counting stop at $(-2, 2)$ (and hence $50\%$ non-vanishing under GRH).
+
+The purpose of this paper is to break the $(-2, 2)$ one-level density barrier—and consequently the $50\%$ GRH non-vanishing barrier—over the Gaussian field $K = \Q(i)$ ($\OO_K = \Z[i]$, class number $h_K = 1$, unit group $\OO_K^\times = \{\pm 1, \pm i\}$).
+
+For a nonzero integral ideal $\mathfrak{f} \subseteq \Z[i]$, let $h_{\Q(i)}(\mathfrak{f})$ denote the ray class number modulo $\mathfrak{f}$ (so $h_{\Q(i)}(\mathfrak{f}) = \frac14 \varphi_{\Z[i]}(\mathfrak{f})$ for $\N(\mathfrak{f}) > 4$), and let $h_{\Q(i)}^*(\mathfrak{f})$ denote the number of primitive ray class characters $\chi \pmod{\mathfrak{f}}$. Let $\sum_{\chi \bmod \mathfrak{f}}^*$ denote summation over all primitive ray class characters modulo $\mathfrak{f}$.
+
+\begin{theorem}[Unconditional extended one-level density over $\Q(i)$]\label{thm:main}
+Let $\Phi \in C_c^\infty([1/2, 3])$ be a smooth compactly supported weight, and let $\phi$ be a smooth Schwartz function such that
+\[
+  \supp \widehat{\phi} \subset \left(-2 - \frac{50}{1093},\; 2 + \frac{50}{1093}\right).
+\]
+Then, unconditionally as $Q \to \infty$,
+\begin{equation}\label{eq:main-density}
+  \sum_{\mathfrak{f} \subseteq \Z[i]} \Phi\!\left(\frac{\N(\mathfrak{f})}{Q}\right)
+  \sum_{\chi \bmod \mathfrak{f}}^* \sum_{\rho_\chi}
+  \phi\!\left(\frac{(\rho_\chi - \frac12)\log Q}{2\pi i}\right)
+  = \widehat{\phi}(0) \sum_{\mathfrak{f} \subseteq \Z[i]} \Phi\!\left(\frac{\N(\mathfrak{f})}{Q}\right) h_{\Q(i)}^*(\mathfrak{f}) + o(Q^2),
+\end{equation}
+where $\rho_\chi$ runs over all nontrivial zeros of the ray class $L$-function $L(s, \chi)$ counted with multiplicity.
+\end{theorem}
+
+\begin{corollary}[Non-vanishing beyond $50\%$ under GRH]\label{cor:nonvan}
+Assume the Generalized Riemann Hypothesis (GRH) for ray class $L$-functions over $\Q(i)$. Let $\Phi \in C_c^\infty([1/2, 3])$ be nonnegative and not identically zero. Then, as $Q \to \infty$,
+\begin{equation}\label{eq:nonvan-bound}
+  \frac{\displaystyle \sum_{\mathfrak{f} \subseteq \Z[i]} \Phi\!\left(\frac{\N(\mathfrak{f})}{Q}\right) \#\bigl\{\chi \bmod \mathfrak{f} \text{ primitive} : L(\tfrac12, \chi) \neq 0\bigr\}}
+       {\displaystyle \sum_{\mathfrak{f} \subseteq \Z[i]} \Phi\!\left(\frac{\N(\mathfrak{f})}{Q}\right) h_{\Q(i)}^*(\mathfrak{f})}
+  \;\ge\; \frac{1143}{2236} - o(1) = 0.51118068\ldots - o(1).
+\end{equation}
+\end{corollary}
+
+\begin{remark}[Dependence on the spectral gap $\theta$]\label{rem:spectral-gap}
+Theorem~\ref{thm:main} uses Blomer--Brumley's uniform Ramanujan--Petersson bound $\theta = \frac{7}{64}$ ($\vartheta = 2\theta = \frac{7}{32}$ in Watt's normalization on $\HH^3$) for cuspidal automorphic representations of $\GL_2(\mathbb{A}_{\Q(i)})$~\cite[Theorem~1]{BB11}. Using only Kim--Shahidi's earlier bound $\theta = \frac19$ ($\vartheta = \frac29$, as in Watt~\cite{Wat13}) yields $\supp\widehat{\phi} \subset (-2 - \frac{14}{307},\; 2 + \frac{14}{307})$ and GRH non-vanishing $\ge \frac{321}{628} \approx 0.5111465$; under the generalized Selberg eigenvalue conjecture ($\theta = 0$), the support expands to $(-2 - \frac{2}{41},\; 2 + \frac{2}{41})$ and GRH non-vanishing reaches $\ge \frac{43}{84} \approx 0.5119048$. All three parameter systems are certified in Lean~4.
+\end{remark}
+
+\begin{remark}[Relationship to recent ERH/GRH formalizations]\label{rem:oai}
+Theorem~\ref{thm:main} is completely unconditional and relies only on classical analytic number theory and spectral theory on $\SL_2(\Z[i])$ (specifically Lokvenec-Guleska's thesis~\cite{LG04}, Bruggeman--Motohashi~\cite{BM03}, Watt~\cite{Wat13,Wat14}, and Blomer--Brumley~\cite{BB11}). Corollary~\ref{cor:nonvan} is stated cleanly under GRH for ray class $L$-functions of $\Q(i)$. We note that in December~2026, OpenAI released a Lean~4 formalization claiming the Extended Riemann Hypothesis for Dedekind zeta functions and finite-order Hecke $L$-functions over arbitrary number fields (\texttt{github.com/openai/math}, Family~384); should that proof and its formalization pass independent community verification, Corollary~\ref{cor:nonvan} would immediately become unconditional as well.
+\end{remark}
+
+The heart of Theorem~\ref{thm:main} is the following Gaussian-integer extension of Drappeau's quintilinear Kloosterman-fraction bound with congruence conditions~\cite[Theorem~2.1]{Dra17} and~\cite[Proposition~3.1]{DPR23}. Throughout, we identify nonzero ideals $\mathfrak{a} \subseteq \Z[i]$ with their unique primary (first-quadrant) generators $\alpha \in \Z[i]$ satisfying $\arg \alpha \in [0, \frac{\pi}{2})$, write $\e_{\C}(z) := \e(\Ree z) = \exp(2\pi i \Ree z)$, and measure sizes of Gaussian integers by their norm $\N(z) = |z|^2$.
+
+\begin{theorem}[Quintilinear Kloosterman-fraction estimate over {$\Z[i]$}]\label{thm:quintilinear-Zi}
+Let $C, D, N, R, S \ge 1$, let $q_0 \in \Z[i] \setminus \{0\}$ with $Q_0 := \N(q_0)$, and let $c_0, d_0 \in \Z[i]$ satisfy $(c_0 d_0, q_0) \sim 1$. Let $(b_{n, r, s})$ be complex numbers supported on $0 < \N(n) \le N$, $R < \N(r) \le 2R$, $S < \N(s) \le 2S$ in $\Z[i]^3$, and let $g : \C^5 \to \C$ be smooth, supported on $C < \N(c) \le 2C$, $D < \N(d) \le 2D$, satisfying $\partial_{x_j, y_j}^\nu g \ll_\nu (\N(\cdot)^{-1/2})^{(1-\ep_0)|\nu|}$ for all multi-indices, and jointly even in $(c, d)$:
+\begin{equation}\label{eq:g-even}
+  g(-c, -d, n, r, s) = g(c, d, n, r, s).
+\end{equation}
+Assume further that $Q_0 R S \ge \max\!\bigl(\sqrt{N}, \sqrt{Q_0 S C / D}\bigr)$ and $C D R S \ge 64 \pi^4 N$. Let $\theta \in [0, \frac19]$ be an admissible bound toward the Ramanujan--Petersson conjecture for cuspidal automorphic representations of $\GL_2(\mathbb{A}_{\Q(i)})$ (so $\theta = \frac{7}{64}$ by~\cite{BB11}). Then
+\begin{equation}\label{eq:quintilinear-Zi}
+\begin{aligned}
+  &\sum_{\substack{c \equiv c_0,\ d \equiv d_0 \pmod{q_0} \\ (q_0 r d, s c) \sim 1}}
+  \sum_{n, r, s \in \Z[i]} b_{n, r, s}\, g(c, d, n, r, s)\, \e_{\C}\!\left(n \frac{\overline{r d}}{s c}\right) \\
+  &\qquad\qquad \ll_{\ep, \ep_0} (Q_0 C D N R S)^{\ep + O(\ep_0)} Q_0^{3/2} K \|b_{N,R,S}\|_2,
+\end{aligned}
+\end{equation}
+where $\|b_{N,R,S}\|_2^2 = \sum_{n,r,s} |b_{n,r,s}|^2$ and
+\begin{equation}\label{eq:K-Zi}
+\begin{aligned}
+  K^2 &= Q_0 C S (R S + N)(C + R D) + D^2 N R \\
+      &\qquad + C^{1+4\theta} D S \bigl((R S + N) R\bigr)^{1-2\theta}\!\left(1 + \frac{Q_0 C}{R D}\right)^{1-4\theta}.
+\end{aligned}
+\end{equation}
+\end{theorem}
+
+\subsection*{Organization}
+Section~\ref{sec:reduction} sets up the explicit formula, primitive ray class character orthogonality over $\Z[i]$, the 1-to-1 generator bijection $\alpha \equiv 1 \pmod w$, the multiplicative large sieve over $\Q(i)$, and the reduction of Theorem~\ref{thm:main} to Proposition~\ref{prop:primes-ap-Zi}. Section~\ref{sec:spectral} proves Theorem~\ref{thm:quintilinear-Zi} by combining Lokvenec-Guleska's Kuznetsov sum formula with nebentypus $\chi$~\cite{LG04}, Watt's weighted spectral large sieve over $\SL_2(\Z[i])$~\cite{Wat13,Wat14}, and Blomer--Brumley's spectral gap~\cite{BB11}, and verifies the exact equivalence of Watt's Theorem~10 kernels with~\eqref{eq:K-Zi}. Section~\ref{sec:dispersion} proves Proposition~\ref{prop:primes-ap-Zi} via Heath-Brown's combinatorial trichotomy, Type~$d_1$, Type~$d_2$, and Type~II dispersion sums over $\Z[i]$, and deduces Theorem~\ref{thm:main} and Corollary~\ref{cor:nonvan}. Section~\ref{sec:verification} summarizes the accompanying Python/SymPy and Lean~4 artifacts.
+
+\section{Explicit Formula, Ray Class Orthogonality, and Reduction}\label{sec:reduction}
+
+\subsection{Ray class characters and generator bijection over \texorpdfstring{$\Z[i]$}{Z[i]}}
+Let $\OO = \Z[i]$ with unit group $\OO^\times = \{\pm 1, \pm i\}$ ($w_{\Q(i)} = 4$) and discriminant $d_{\Q(i)} = -4$. Every nonzero integral ideal $\mathfrak{f} \subseteq \OO$ is principal, $\mathfrak{f} = (f)$ with a unique primary generator $f \in \OO$ satisfying $\arg f \in [0, \frac{\pi}{2})$. A \emph{ray class character} modulo $\mathfrak{f}$ is a homomorphism $\chi : (\OO/\mathfrak{f})^\times \to S^1$ that is trivial on $\OO^\times$; it induces a completely multiplicative function on ideals $\mathfrak{a} = (\alpha)$ coprime to $\mathfrak{f}$ by $\chi(\mathfrak{a}) := \chi(\alpha)$. For $\N(\mathfrak{f}) > 4$, the four units $\{1, -1, i, -i\}$ are pairwise distinct modulo $\mathfrak{f}$, so $h_{\Q(i)}(\mathfrak{f}) = \frac14 \varphi_\OO(\mathfrak{f})$.
+
+Let $P_{\Q(i)}(\mathfrak{w})$ denote the principal ray class modulo $\mathfrak{w}$: an ideal $\mathfrak{a} \subseteq \OO$ lies in $P_{\Q(i)}(\mathfrak{w})$ if and only if $\mathfrak{a} = (\alpha)$ for some $\alpha \in \OO$ satisfying $\alpha \equiv u \pmod{\mathfrak{w}}$ for some $u \in \OO^\times$.
+
+\begin{lemma}[1-to-1 generator bijection and primitive orthogonality]\label{lem:ray-orthog}
+Let $\mathfrak{f}, \mathfrak{w} \subseteq \Z[i]$ be nonzero integral ideals.
+\begin{enumerate}
+  \item[\textup{(i)}] If $\N(\mathfrak{w}) > 4$ and $\mathfrak{w} = (w)$, then for every $\mathfrak{a} \in P_{\Q(i)}(\mathfrak{w})$, exactly one of the four generators $\alpha$ of $\mathfrak{a}$ satisfies $\alpha \equiv 1 \pmod w$. Thus for any function $F$ on ideals,
+  \begin{equation}\label{eq:bijection}
+    \sum_{\mathfrak{a} \in P_{\Q(i)}(\mathfrak{w})} F(\mathfrak{a}) = \sum_{\substack{\alpha \in \Z[i] \\ \alpha \equiv 1 \pmod w}} F((\alpha)).
+  \end{equation}
+  \item[\textup{(ii)}] For any nonzero ideal $\mathfrak{a} \subseteq \Z[i]$ coprime to $\mathfrak{f}$,
+  \begin{equation}\label{eq:prim-orthog}
+    \sum_{\chi \bmod \mathfrak{f}}^* \chi(\mathfrak{a}) = \sum_{\mathfrak{v}\mathfrak{w} = \mathfrak{f}} \mu_\OO(\mathfrak{v})\, h_{\Q(i)}(\mathfrak{w})\, \1_{\mathfrak{a} \in P_{\Q(i)}(\mathfrak{w})}.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(i), if $\alpha \equiv 1 \pmod w$ and $u \alpha \equiv 1 \pmod w$ for $u \in \OO^\times$, then $u \equiv 1 \pmod w$, so $w \mid (u - 1)$. Since $\N(u - 1) \in \{0, 2, 4\}$ for $u \in \{\pm 1, \pm i\}$ and $\N(w) > 4$, we must have $u - 1 = 0$, i.e.\ $u = 1$. Part~(ii) is standard M\"obius inversion on the lattice of conductors $\mathfrak{w} \mid \mathfrak{f}$ (cf.~\cite[Lemma~2.2]{YZ26}).
+\end{proof}
+
+Notice that $h_{\Q(i)}(\mathfrak{w}) = \frac14 \varphi_\OO(\mathfrak{w})$ for all $\N(\mathfrak{w}) > 4$ (in our application $\N(\mathfrak{w}) \asymp Q^{1-\ep} \to \infty$).
+
+For any $R \ge 1$ and nonzero ideals $\mathfrak{a}, \mathfrak{w} \subseteq \OO$, define the truncated ray-class discrepancy
+\begin{equation}\label{eq:def-uR}
+  \ud_R(\mathfrak{a}, \mathfrak{w}) := \1_{\mathfrak{a} \in P_{\Q(i)}(\mathfrak{w})} - \frac{1}{h_{\Q(i)}(\mathfrak{w})} \sum_{\substack{\chi \bmod \mathfrak{w} \\ \N(\cond(\chi)) \le R}} \chi(\mathfrak{a}) = \frac{1}{h_{\Q(i)}(\mathfrak{w})} \sum_{\substack{\chi \bmod \mathfrak{w} \\ \N(\cond(\chi)) > R}} \chi(\mathfrak{a}),
+\end{equation}
+where $\chi$ runs over ray class characters modulo $\mathfrak{w}$.
+
+\subsection{Large sieve and P\'olya--Vinogradov bounds over \texorpdfstring{$\Z[i]$}{Z[i]}}
+Let $\Lambda_\OO(\mathfrak{a})$ denote the von Mangoldt function on integral ideals of $\OO = \Z[i]$ ($\Lambda_\OO(\mathfrak{p}^k) = \log \N(\mathfrak{p})$ and $0$ otherwise).
+
+\begin{lemma}[Large sieve bound for $\ud_R$ over {$\Z[i]$}]\label{lem:LS-Zi}
+Let $f$ be a smooth test function supported in $[1/2, 2]$ with $\|f^{(j)}\|_\infty \ll_j 1$, and let $Q, X, R \ge 1$ with $X \ll Q^A$. Then
+\begin{equation}\label{eq:LS-Zi}
+  \sum_{\N(\mathfrak{q}) \le Q} \left|\sum_{\mathfrak{a} \subseteq \OO} f\!\left(\frac{\N(\mathfrak{a})}{X}\right) \Lambda_\OO(\mathfrak{a})\, \ud_R(\mathfrak{a}, \mathfrak{q})\right|
+  \ll_A Q (\log Q)^{O(1)} \sqrt{X} \left(1 + \frac{\sqrt{X}}{R Q} + \frac{X^{3/8}}{Q}\right).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+This is the $\Z[i]$-analogue of~\cite[Lemma~2.1]{DPR23}. Applying Heath-Brown's identity on the unique factorization monoid of ideals of $\Z[i]$ with $K = 2$ reduces $\Lambda_\OO(\mathfrak{a})$ to Type~I sums ($\N(\mathfrak{m}) \ll X^{1/4}$) and Type~II sums ($X^{1/4} \ll \N(\mathfrak{m}) \ll X^{3/4}$). For Type~I sums, 2D Poisson summation over $\Z[i]$ modulo $\mathfrak{r} = \cond(\chi)$ ($\N(\mathfrak{r}) \le R$) yields for any nonprincipal character $\chi$ of conductor $\mathfrak{r}$ and smooth radial weight $g(\N(\alpha)/N)$:
+\begin{equation}\label{eq:PV-Zi}
+  \sum_{\substack{\alpha \in \Z[i] \\ (\alpha, \mathfrak{q}) = 1}} \chi(\alpha)\, g\!\left(\frac{\N(\alpha)}{N}\right) \ll_\ep \N(\mathfrak{q})^\ep \N(\mathfrak{r})^{1/2},
+\end{equation}
+giving total Type~I contribution $\ll M R^{3/2} (\log Q)^{O(1)}$. For Type~II sums, Huxley's multiplicative large sieve over number fields~\cite[Theorem~2]{Hux68} (specifically for ray class characters of $\Q(i)$, where $\sum_{\N(\mathfrak{f}) \le Q} \frac{\N(\mathfrak{f})}{h_{\Q(i)}(\mathfrak{f})} \sum_{\chi \bmod \mathfrak{f}}^* |\sum_{\N(\mathfrak{a}) \le N} a_{\mathfrak{a}} \chi(\mathfrak{a})|^2 \ll (Q^2 + N)\sum |a_{\mathfrak{a}}|^2$) yields $\ll \sqrt{X}(\log Q)^{O(1)}(Q + \sqrt{M} + \sqrt{X/M} + \sqrt{X} R^{-1})$. Combining both bounds gives~\eqref{eq:LS-Zi}.
+\end{proof}
+
+\subsection{Explicit formula and reduction to Proposition~\ref{prop:primes-ap-Zi}}
+For a primitive ray class character $\chi \pmod{\mathfrak{f}}$ over $\Q(i)$ with $q = \N(\mathfrak{f})$, the completed $L$-function is
+\[
+  \Lambda(s, \chi) = \left(\frac{|d_{\Q(i)}|\N(\mathfrak{f})}{4\pi^2}\right)^{s/2} \Gamma(s)\, L(s, \chi) = \left(\frac{q}{\pi^2}\right)^{s/2} \Gamma(s)\, L(s, \chi),
+\]
+satisfying $\Lambda(s, \chi) = W(\chi)\Lambda(1-s, \overline{\chi})$ with $|W(\chi)| = 1$. Hence the analytic conductor of $L(s, \chi)$ is $\frac{q}{\pi^2} \asymp Q$ for $q \in [Q/2, 3Q]$, and Weil's explicit formula (cf.~\cite[Theorem~5.12]{IK04}) yields
+\begin{equation}\label{eq:explicit-Qi}
+\begin{aligned}
+  \sum_{\rho_\chi} \phi\!\left(\frac{(\rho_\chi - \frac12)\log Q}{2\pi i}\right)
+  &= \widehat{\phi}(0)\frac{\log \N(\mathfrak{f})}{\log Q} + O\!\left(\frac{1}{\log Q}\right) \\
+  &\qquad - \frac{1}{\log Q} \sum_{\mathfrak{a} \subseteq \OO} \frac{\Lambda_\OO(\mathfrak{a})}{\N(\mathfrak{a})^{1/2}} \bigl(\chi(\mathfrak{a}) + \overline{\chi}(\mathfrak{a})\bigr) \widehat{\phi}\!\left(\frac{\log \N(\mathfrak{a})}{\log Q}\right).
+\end{aligned}
+\end{equation}
+Notice that the leading coefficient $\frac{\log \N(\mathfrak{f})}{\log Q}$ and the prime-ideal sum scale in $\N(\mathfrak{a}) \le Q^{2+\kappa}$ match the $\Q$ scaling identically, while $\sum_{\N(\mathfrak{f}) \asymp Q} h_{\Q(i)}^*(\mathfrak{f}) \asymp Q^2$.
+
+Let $\kappa \in (0, \frac{50}{1093})$ be such that $\supp\widehat{\phi} \subset (-2-\kappa, 2+\kappa)$. Summing~\eqref{eq:explicit-Qi} over $\chi$ and $\mathfrak{f}$ weighted by $\Phi(\N(\mathfrak{f})/Q)$ and applying Lemma~\ref{lem:ray-orthog}(ii) reduces Theorem~\ref{thm:main} to showing that
+\[
+  T(Q, X) := \sum_{\mathfrak{v}, \mathfrak{w} \subseteq \OO} \Psi\!\left(\frac{\N(\mathfrak{v}\mathfrak{w})}{Q}\right) \frac{\mu_\OO(\mathfrak{v})}{\N(\mathfrak{v})} \frac{h_{\Q(i)}(\mathfrak{w})}{\N(\mathfrak{w})} \sum_{\mathfrak{a} \in P_{\Q(i)}(\mathfrak{w})} \Lambda_\OO(\mathfrak{a}) f\!\left(\frac{\N(\mathfrak{a})}{X}\right) \ll \frac{\sqrt{X} Q}{\log Q}
+\]
+for $\Psi(x) = x\Phi(x)$, all $Q^2 / (\log Q)^6 \ll X \ll Q^{2+\kappa}$, and smooth $f$ supported in $[1/2, 2]$. Exactly as in~\cite[\S\S2.4--2.5]{DPR23}, inserting $(\mathfrak{a}, \mathfrak{v}) = \OO$, subtracting conductors $\le R$ (with $Q^{\kappa/2+\ep} \le R \le Q^{1/2}$), expanding $\frac{h_{\Q(i)}(\mathfrak{w})}{\N(\mathfrak{w})} = \frac14 \sum_{\mathfrak{b} \mid \mathfrak{w}} \frac{\mu_\OO(\mathfrak{b})}{\N(\mathfrak{b})}$ (for $\N(\mathfrak{w}) > 4$), and trimming $\N(\mathfrak{b}), \N(\mathfrak{v}) > B := Q^\ep$ via Lemma~\ref{lem:LS-Zi} reduces Theorem~\ref{thm:main} to the following Gaussian-integer equidistribution estimate.
+
+\begin{proposition}\label{prop:primes-ap-Zi}
+Let $\kappa \in (0, \frac{50}{1093})$ and $\ep > 0$. Let $\Psi, f$ be smooth test functions supported in $[1/2, 3]$ and $[1/2, 2]$, $A > 0$, $X, Q, W, R \ge 1$, and $\mathfrak{b} = (b) \subseteq \OO$ with $\N(b) \le Q^\ep$. Assume
+\[
+  \frac{Q^2}{(\log Q)^A} \ll X \ll Q^{2+\kappa}, \qquad
+  X^{11/20} Q^{-1} \le R \le Q^{2/3} X^{-2/9}, \qquad
+  Q^{1-\ep} \ll W \ll Q.
+\]
+Then, for $\ep > 0$ sufficiently small in terms of $\kappa$,
+\begin{equation}\label{eq:primes-ap-Zi}
+  \sum_{\mathfrak{w} \subseteq \OO} \Psi\!\left(\frac{\N(\mathfrak{w})}{W}\right)
+  \sum_{\mathfrak{a} \subseteq \OO} \Lambda_\OO(\mathfrak{a}) f\!\left(\frac{\N(\mathfrak{a})}{X}\right)
+  \ud_R(\mathfrak{a}, \mathfrak{b}\mathfrak{w}) \ll Q^{1-\ep} \sqrt{X}.
+\end{equation}
+\end{proposition}
+
+\section{Spectral Theory on \texorpdfstring{$\SL_2(\Z[i])$}{SL2(Z[i])} and Proof of Theorem~\ref{thm:quintilinear-Zi}}\label{sec:spectral}
+
+In this section we give a self-contained proof of Theorem~\ref{thm:quintilinear-Zi} for arbitrary modulus $q_0 \in \OO \setminus \{0\}$ and coupled coefficients $b_{n,r,s}$, resolving the two subtle features that arise when passing from trivial character~\cite{Wat13,Wat14} to nebentypus $\chi \pmod{q_0}$ on $\Gamma_0(q) \le \SL_2(\Z[i])$:
+\begin{enumerate}
+  \item[\textup{(a)}] \emph{Automatic vanishing of odd characters $\chi(-1) = -1$:} In Lokvenec-Guleska's thesis~\cite[Theorems~11.3.3 and~12.3.2]{LG04}, the spectral and Kloosterman sum formulas are proved for $\Gamma_0(I) \le \SL_2(\OO)$ with \emph{arbitrary} nebentypus $\chi$ of $(\OO/I)^\times$ at the cusp pair $(\infty, \infty)$ (pp.~vii, 3--4, 109--110, 141), including both even ($\chi(-1) = +1$, $\xi = 0$, $p \in \Z$) and odd ($\chi(-1) = -1$, $\xi = \frac12$, $p \in \frac12 + \Z$) characters; however, for odd characters ($p \in \frac12 + \Z$), the Kloosterman sum formula~\cite[Theorem~12.3.2, Remark~15, p.~142]{LG04} requires the inverse Bessel transform $\mathbf{K}f(\nu, p)$ to have double zeros at $\nu = \pm \frac12$, a condition left open in~\cite{LG04}. We eliminate odd characters altogether by exploiting the joint evenness~\eqref{eq:g-even} over $\Z[i]$: after 2D Poisson summation in $d$, every odd character $\chi(-1) = -1$ contributes identically zero (Lemma~\ref{lem:odd-vanish}).
+  \item[\textup{(b)}] \emph{Atkin--Lehner reduction of the cusp $1/s$ and nebentypus large sieves:} For even characters $\chi(-1) = +1$ ($\xi = 0$, $p \in \Z$), condition~(iv) of~\cite[Theorem~11.3.3]{LG04} is vacuous. Moreover, the scaling matrix $W_r = \sigma_{1/s}$ normalizes $\Gamma_0(r s)$ and conjugates $\chi$ to $\overline{\chi}$ (Lemma~\ref{lem:atkin-lehner}), reducing all $(1/s, 1/s)$ spectral large sieve bounds directly to $(\infty, \infty)$ for $\overline{\chi}$ and yielding the $(\infty, 1/s)$ sum formula from Lokvenec-Guleska's Parseval identity~\cite[Theorem~8.1]{LG04} and Bruggeman--Motohashi Bessel inversion~\cite[Theorem~11.1, Lemma~11.1]{BM03}. We then prove the unweighted and weighted spectral large sieve inequalities for even $\chi \pmod{q_0}$ explicitly (Propositions~\ref{prop:unweighted-LS-chi} and~\ref{prop:weighted-LS-chi}).
+\end{enumerate}
+
+\subsection{Radial evenness and automatic vanishing of odd characters}
+
+\begin{lemma}[Parity of Gaussian Kloosterman sums and vanishing of odd characters]\label{lem:odd-vanish}
+Let $q_0 \in \OO \setminus \{0\}$, $r, s, m, n \in \OO$, and let $g(c, d, n, r, s)$ satisfy~\eqref{eq:g-even}. Define the 2D Fourier transform in the second variable by
+\[
+  \ddot{g}(c, \eta, n, r, s) := \int_{\C} g(c, \xi, n, r, s)\, \e_{\C}(\xi \eta)\, d\xi.
+\]
+Then for every $c \in \OO \setminus \{0\}$,
+\begin{equation}\label{eq:even-in-c}
+  \ddot{g}\!\left(-c, \frac{m}{-s c q_0}, n, r, s\right) = \ddot{g}\!\left(c, \frac{m}{s c q_0}, n, r, s\right)
+  \quad\text{and}\quad
+  S(u, v; -w) = S(u, v; w).
+\end{equation}
+Consequently, for every odd character $\chi$ of $(\OO/q_0 \OO)^\times$ (meaning $\chi(-1) = -1$),
+\begin{equation}\label{eq:odd-zero}
+  \sum_{\substack{c \in \OO \setminus \{0\} \\ (c, q_0 r) \sim 1}} \overline{\chi}(c)\, \ddot{g}\!\left(c, \frac{m}{s c q_0}, n, r, s\right) S(n\overline{r}, -m\overline{q_0}; s c) = 0.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Substituting $\xi \mapsto -\xi$ in the integral defining $\ddot{g}$ and using $g(-c, -\xi, \dots) = g(c, \xi, \dots)$ gives the first identity in~\eqref{eq:even-in-c}. Substituting $d \mapsto -d$ in $S(u, v; -w) = \sum_{d \bmod (-w)}^* \e_{\C}((u\overline{d} + v d)/(-w))$ gives $S(u, v; -w) = S(u, v; w)$. Replacing $c \mapsto -c$ in the sum~\eqref{eq:odd-zero} multiplies the summand by $\overline{\chi}(-1) = -1$ while preserving the summation range $(c, q_0 r) \sim 1$ and every other factor, forcing the sum to vanish identically.
+\end{proof}
+
+\subsection{Atkin--Lehner isomorphism \texorpdfstring{$W_r = \sigma_{1/s}$}{Wr = sigma1/s} and sum formulas for even nebentypus}
+
+Let $q = r s$ with $(r, s) \sim 1$ and $q_0 \mid r$, and let $\chi$ be an \emph{even} character of $(\OO/q_0 \OO)^\times$ ($\chi(-1) = +1$), inducing the multiplier $\chi\bigl(\begin{smallmatrix} A & B \\ C & D \end{smallmatrix}\bigr) = \chi(D)$ on $\Gamma = \Gamma_0(r s) \le \SL_2(\OO)$. Fix $u, t \in \OO$ with $r u - s t = 1$ and set
+\[
+  \sigma_\infty := \mathrm{Id}, \qquad W_r := \sigma_{1/s} := \begin{pmatrix} \sqrt{r} & t/\sqrt{r} \\ s\sqrt{r} & u\sqrt{r} \end{pmatrix} \in \SL_2(\C).
+\]
+For singular cusps $\mathfrak{a}, \mathfrak{b} \in \{\infty, 1/s\}$ and $c \in {}^{\mathfrak{a}}\mathcal{C}^{\mathfrak{b}}$, define the twisted generalized Kloosterman sum
+\[
+  S_{\mathfrak{a}, \mathfrak{b}}^{(\chi)}(m, n; c) := \sum_{d \in \mathcal{D}_{\mathfrak{a}\mathfrak{b}}(c)} \overline{\chi}\!\left(\sigma_{\mathfrak{a}} \begin{pmatrix} a & * \\ c & d \end{pmatrix} \sigma_{\mathfrak{b}}^{-1}\right) \e_{\C}\!\left(\frac{a m + d n}{c}\right).
+\]
+
+\begin{lemma}[Atkin--Lehner normalization and twisted cusp identities over {$\Z[i]$}]\label{lem:atkin-lehner}
+Let $q = r s$ with $(r, s) \sim 1$, $q_0 \mid r$, and $\chi$ an even character of $(\OO/q_0 \OO)^\times$.
+\begin{enumerate}
+  \item[\textup{(i)}] Both cusps $\infty$ and $1/s$ are singular for $\chi$. The matrix $W_r = \sigma_{1/s}$ normalizes $\Gamma_0(r s)$ and intertwines $\chi$ with $\overline{\chi}$: for every $\gamma \in \Gamma_0(r s)$,
+  \[
+    W_r \gamma W_r^{-1} \in \Gamma_0(r s)
+    \qquad\text{and}\qquad
+    \chi\bigl(W_r \gamma W_r^{-1}\bigr) = \overline{\chi}(\gamma).
+  \]
+  Hence $(W_r f)(g) := f(W_r g)$ is a unitary isomorphism
+  \[
+    W_r : L^2(\Gamma_0(r s)\backslash \SL_2(\C); \chi) \xrightarrow{\;\sim\;} L^2(\Gamma_0(r s)\backslash \SL_2(\C); \overline{\chi})
+  \]
+  mapping the cusp $1/s$ to $\infty$, so $c_V^{1/s}(n; \nu_V, p_V) = c_{W_r V}^{\infty}(n; \nu_V, p_V)$ for every irreducible cuspidal subspace $V$ (and similarly for Eisenstein series).
+  \item[\textup{(ii)}] We have ${}^{1/s}\mathcal{C}^{1/s} = {}^{\infty}\mathcal{C}^{\infty} = q \OO \setminus \{0\}$, and for every $\ell, m, n \in \OO$ with $\ell \neq 0$,
+  \begin{equation}\label{eq:S1s-Sinf}
+    S_{1/s, 1/s}^{(\chi)}(m, n; \ell q) = S_{\infty, \infty}^{(\overline{\chi})}(m, n; \ell q) = S_{\overline{\chi}}(m, n; \ell q).
+  \end{equation}
+  \item[\textup{(iii)}] We have ${}^{\infty}\mathcal{C}^{1/s} = \{c s \sqrt{r} : 0 \neq c \in \OO,\ (c, r) \sim 1\}$, and for every $m, n \in \OO$ and $(c, r) \sim 1$,
+  \begin{equation}\label{eq:cusp-switch-Zi}
+    S_{\infty, 1/s}^{(\chi)}(m, n; c s \sqrt{r})
+    = \overline{\chi}(c)\, \e_{\C}\!\left(\frac{n(\overline{s} + t)}{r}\right) S(m \overline{r}, n; s c),
+  \end{equation}
+  where $S(u, v; w)$ is the untwisted Kloosterman sum over $\Z[i]$, $\overline{s} s \equiv 1 \pmod r$, and $\overline{r} r \equiv 1 \pmod{s c}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $(s, q/s) = (s, r) \sim 1$ and $q_0 \mid r$, both $\infty$ and $1/s$ are singular. For~(i), let $\gamma = \bigl(\begin{smallmatrix} a & b \\ c & d \end{smallmatrix}\bigr) \in \Gamma_0(r s)$, so $r s \mid c$. Direct matrix multiplication with $W_r^{-1} = \bigl(\begin{smallmatrix} u\sqrt{r} & -t/\sqrt{r} \\ -s\sqrt{r} & \sqrt{r} \end{smallmatrix}\bigr)$ gives $W_r \gamma W_r^{-1} = \bigl(\begin{smallmatrix} A & B \\ C & D \end{smallmatrix}\bigr)$ with
+\begin{align*}
+  A &= r u a - r s b + u t c - s t d \in \OO, &
+  B &= -t a + r b - t^2(c/r) + t d \in \OO, \\
+  C &= r s(u a - s b + u^2(c/s) - u d) \in r s \OO, &
+  D &= -s t a + r s b - u t c + r u d \in \OO.
+\end{align*}
+Thus $W_r \gamma W_r^{-1} \in \Gamma_0(r s)$. Since $q_0 \mid r$ and $r u - s t = 1$ imply $-s t \equiv 1 \pmod{q_0}$, we obtain $D \equiv a \equiv \overline{d} \pmod{q_0}$, so $\chi(W_r \gamma W_r^{-1}) = \chi(\overline{d}) = \overline{\chi}(\gamma)$. Unitarity of $W_r$ follows from $\SL_2(\C)$-invariance of Haar measure, and $W_r \infty = 1/s$ gives $c_V^{1/s} = c_{W_r V}^\infty$.
+
+Part~(ii) follows immediately from~(i), since $W_r^{-1} \Gamma_0(q) W_r = \Gamma_0(q)$ with multiplier $\overline{\chi}$, so $\overline{\chi}(D) = \chi(d)$ in $S_{1/s, 1/s}^{(\chi)}(m, n; \ell q)$ (verified to $2.5 \times 10^{-14}$ in \texttt{verify\_one\_level\_density\_Qi.py}).
+
+For~(iii), if $\gamma = \bigl(\begin{smallmatrix} A & B \\ C & D \end{smallmatrix}\bigr) \in \Gamma_0(r s)$ satisfies $\gamma \sigma_{1/s} = \bigl(\begin{smallmatrix} a & b \\ c s \sqrt{r} & d \end{smallmatrix}\bigr)$, then $C = s(c - D)$ and $r s \mid C$ force $D \equiv c \pmod r$, whence $\overline{\chi}(D) = \overline{\chi}(c)$ is constant across the sum since $q_0 \mid r$. By CRT modulo $r$ and $s c$, $D \equiv d_0 r \overline{r}_{sc} + c (s c) \overline{s c}_r \pmod{r s c}$, which yields $D/(s c r) \equiv d_0 \overline{r}_{sc}/(s c) + \overline{s}_r / r \pmod{\OO}$ and $A + B s \equiv \overline{D}_{sc} \pmod{s c}$. Summing over $d_0 \in (\OO/s c \OO)^\times$ yields~\eqref{eq:cusp-switch-Zi}.
+\end{proof}
+
+\begin{lemma}[Spectral and Kloosterman sum formulas for even nebentypus]\label{lem:kuz-even}
+Let $q = r s$ with $(r, s) \sim 1$, $q_0 \mid r$, and let $\chi$ be an even character of $(\OO/q_0 \OO)^\times$ ($\chi(-1) = +1$).
+\begin{enumerate}
+  \item[\textup{(i)}] At the cusp pair $(\infty, \infty)$ (and by Lemma~\ref{lem:atkin-lehner}\textup{(i)--(ii)}, equivalently at $(1/s, 1/s)$), both the spectral sum formula~\cite[Theorem~11.3.3]{LG04} and the Kloosterman sum formula~\cite[Theorem~12.3.2]{LG04} hold unconditionally for all test functions $h$ satisfying~\cite[Theorem~11.3.3(i)--(iii)]{LG04} and all even $f \in C_c^\infty(\C^*)$ respectively, with $\xi = 0$ and integer $K$-types $p \in \Z$ (where the Eisenstein sum is further restricted by $\chi(\varepsilon) = \varepsilon^{2p}$ for $\varepsilon \in \OO^\times$).
+  \item[\textup{(ii)}] For the cusp pair $(\infty, 1/s)$ and any even $f \in C_c^\infty(\C^*)$, the Kloosterman-to-spectral sum formula holds identically to~\cite[Theorem~1]{Wat13} with $S_{\infty, 1/s}^{(\chi)}$ on the geometric side and the $\chi$-automorphic cuspidal/Eisenstein spectrum on the spectral side.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(i) is directly~\cite[Theorem~11.3.3, pp.~109--110, and Theorem~12.3.2, p.~141]{LG04}: since $\chi(-1) = +1$, we have $\xi = 0$ and only integer $K$-types $p \in \Z$ appear, so condition~(iv) at $\nu = \pm \frac12$ (which applies solely to $p \in \frac12 + \Z$) is vacuous. For~(ii), let $P_\infty^{(\chi)}(\tilde{L}_{\ell, q}^{\omega_1}\eta)$ and $P_{1/s}^{(\chi)}(\tilde{L}_{\ell, q}^{\omega_2}\theta) := W_r^{-1} P_\infty^{(\overline{\chi})}(\tilde{L}_{\ell, q}^{\omega_2}\theta)$ be the $\chi$-automorphic Poincar\'e series attached to $\infty$ and $1/s$ (with $\eta, \theta \in T_\sigma^\ell$, $\sigma \in (1, \frac32)$, $\ell \in \Z_{\ge 0}$). Computing their inner product $\langle P_\infty^{(\chi)}(\tilde{L}_{\ell, q}^{\omega_1}\eta),\, P_{1/s}^{(\chi)}(\tilde{L}_{\ell, q}^{\omega_2}\theta) \rangle_{\Gamma_0(q)\backslash G}$ spectrally via Lokvenec-Guleska's Parseval identity~\cite[Theorem~8.1]{LG04} and Lemma~\ref{lem:atkin-lehner}(i) produces the spectral side with $\overline{C_V^{\infty}(\omega_1)}\, C_{W_r V}^{\infty}(\omega_2) = \overline{C_V^{\infty}(\omega_1)}\, C_V^{1/s}(\omega_2)$ (and the corresponding Eisenstein integral). Computing it geometrically via unfolding at $\infty$ and the Bruhat decomposition of $\Gamma_0(q) W_r$ yields $S_{\infty, 1/s}^{(\chi)}(\omega_1, \omega_2; c)$ ($c \in {}^{\infty}\mathcal{C}^{1/s}$) weighted by the same archimedean Bessel kernel $\mathcal{K}_{\nu, p}$ ($p \in \Z$), with no diagonal term when $r \nmid 1$ (since $\infty \not\sim^{\Gamma_0(q)} 1/s$). Because $\xi = 0$ and $p \in \Z$, the Miatello--Wallach test-function extension (\cite[\S11.2--11.3]{LG04}, \cite[\S6.6--6.7]{Wat14}) and Bruggeman--Motohashi's one-sided inversion $\pi\mathbf{B}\mathbf{K}f = f$ and annihilation lemma (\cite[Theorem~11.1, Lemma~11.1]{BM03}, valid for all $p \in \Z$) transfer verbatim to give~(ii).
+\end{proof}
+
+\subsection{Unweighted and weighted spectral large sieves for even nebentypus}
+
+\begin{lemma}[Weil bound and quadratic forms for $S_\chi(m, n; c)$ over {$\Z[i]$}]\label{lem:quad-forms-Zi}
+Let $\chi$ be an even character modulo $q_0$ ($Q_0 = \N(q_0)$) and $q_0 \mid c$ in $\OO$.
+\begin{enumerate}
+  \item[\textup{(i)}] For all $m, n \in \OO$, $|S_\chi(m, n; c)| \ll \N(m, n, c)^{1/2} \tau_\OO(c)^{O(1)} (Q_0 \N(c))^{1/2}$.
+  \item[\textup{(ii)}] In Watt's quadratic form $U_\infty^{(\chi)}(\psi, c; M; N, b)$~\cite[(1.9.25)]{Wat14} with $S_{\infty,\infty}$ replaced by $S_\chi$, the three bounds~\cite[(1.9.26), (1.9.27), (1.9.30)]{Wat14} hold with $Q_0^{1/2}$ inserted in the Weil bound~\cite[(1.9.26)]{Wat14} and with~\cite[(1.9.27), (1.9.30)]{Wat14} unchanged.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(i) follows by CRT factorization into prime powers $\mathfrak{p}^\nu \mid c$ using the Weil bound over $\mathbb{F}_p$ (split) and $\mathbb{F}_{p^2}$ (inert) for $\nu = 1$ and elementary bounds for $\nu \ge 2$, as in~\cite[Lemma~4.2]{Dra17}. For~(ii), the proof of~\cite[Proposition~2]{Wat14} (and~\cite[Lemma~4.6]{Dra17}) transfers verbatim: in~\cite[(1.9.27)]{Wat14}, expanding $S_\chi$ and applying the triangle inequality eliminates $|\chi| = 1$; in~\cite[(1.9.30)]{Wat14} (Cauchy--Schwarz + 2D Poisson summation), off-diagonal terms $\delta_1 \not\equiv \delta_2 \pmod c$ are bounded by the triangle inequality, while diagonal terms $\delta_1 \equiv \delta_2 \pmod c$ satisfy $\overline{\chi}(\delta_1)\chi(\delta_2) = 1$.
+\end{proof}
+
+\begin{proposition}[Unweighted spectral large sieve for even nebentypus]\label{prop:unweighted-LS-chi}
+Let $q = r s$ with $(r, s) \sim 1$, $q_0 \mid r$ ($Q_0 = \N(q_0)$, $Q = \N(q)$), let $\chi$ be an even character modulo $q_0$, and let $\mathfrak{a} \in \{\infty, 1/s\}$. Then for all $K, P, N \ge 1$, $\ep > 0$, and arbitrary complex $(b_n)$, the cuspidal and Eisenstein spectral moments $E_j^{\mathfrak{a}, (\chi)}(q, P, K; N, b)$ ($j \in \{0, 1\}$, defined as in~\cite[(1.9.12)--(1.9.13)]{Wat14}) satisfy
+\begin{equation}\label{eq:unweighted-LS-chi}
+  E_j^{\mathfrak{a}, (\chi)}(q, P, K; N, b) \ll_\ep (P^2 + K^2)\!\left(P K + (Q_0 Q N)^\ep \frac{N}{Q (P K)^{1/2}}\right) \|b_N\|_2^2.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:atkin-lehner}(i)--(ii), the case $\mathfrak{a} = 1/s$ reduces to $\mathfrak{a} = \infty$ with $\overline{\chi}$ (noting $|\mu(\infty)|^2 = |\mu(1/s)|^2 = Q^{-1}$). For $\mathfrak{a} = \infty$, apply Lemma~\ref{lem:kuz-even}(i) (\cite[Theorem~11.3.3]{LG04}) with Watt's test function~\cite[\S5]{Wat14}; since $\chi(-1) = +1$, we have $\overline{S_\chi(\omega_1, \omega_2; c)} = S_\chi(\omega_2, \omega_1; c)$ and all Bessel estimates in~\cite[\S4--\S5]{Wat14} apply identically for $p \in \Z$. By Lemma~\ref{lem:quad-forms-Zi}(ii), the truncation error $\Phi_M^*$~\cite[(5.24)]{Wat14}, the small-modulus bound $|c|^2 \le N^{1-2\zeta}$~\cite[(5.45)--(5.46)]{Wat14}, and the intermediate bound~\cite[(5.38)]{Wat14} are completely independent of $Q_0$, while the large-modulus Weil bound~\cite[(5.39)]{Wat14} acquires a factor $Q_0^{1/2}$:
+\[
+  \Phi(c; P, K; N) \ll_\zeta Q_0^{1/2} (P K)^\zeta (P^{-2} + K^{-2}) |c|^{4\zeta - 1} N^2 \|b_N\|_2^2 \qquad (|c| \ge N^{1/2}).
+\]
+Balancing~\cite[(5.38)]{Wat14} and this bound at $|c| = Q_0^{1/2} N$ (instead of $|c| = N$) gives:
+\begin{align*}
+  \sum_{\substack{c \in q \OO \setminus \{0\} \\ N^{1/2-\zeta} < |c| \le Q_0^{1/2} N}} \frac{|\Phi(c)|}{|c|^2}
+  &\ll_\zeta (P K)^\zeta (P^{-2} + K^{-2}) \|b_N\|_2^2 \sum_{c \in q \OO} \left(\frac{N}{|c|^{2-2\zeta}} + \frac{N^{2+\zeta}}{|c|^4}\right) \\
+  &\ll_\zeta (Q_0 N)^{5\zeta} (P K)^\zeta (P^{-2}+K^{-2}) \frac{N}{Q} \|b_N\|_2^2, \\
+  \sum_{\substack{c \in q \OO \setminus \{0\} \\ |c| > \max(Q_0^{1/2} N,\, Q^{1/2})}} \frac{|\Phi(c)|}{|c|^2}
+  &\ll_\zeta Q_0^{1/2} (P K)^\zeta (P^{-2}+K^{-2}) N^2 \|b_N\|_2^2 \cdot \frac{\bigl(\max(Q_0^{1/2} N, Q^{1/2})\bigr)^{-1+4\zeta}}{Q} \\
+  &\ll_\zeta (Q_0 Q N)^{4\zeta} (P K)^\zeta (P^{-2}+K^{-2}) \frac{N}{Q} \|b_N\|_2^2,
+\end{align*}
+where we used $\#\{c \in q\OO : |c| \asymp R\} \ll R^2 / Q$ for $R \ge Q^{1/2}$ and $Q_0^{1/2} N / \max(Q_0^{1/2} N, Q^{1/2}) \le 1$. Thus the $Q_0^{1/2}$ factor is absorbed completely into $(Q_0 Q N)^\ep$, proving~\eqref{eq:unweighted-LS-chi}.
+\end{proof}
+
+\begin{proposition}[Weighted exceptional spectral large sieves for even nebentypus]\label{prop:weighted-LS-chi}
+Let $q_0 \in \OO \setminus \{0\}$ ($Q_0 = \N(q_0)$), let $\chi$ be an even character modulo $q_0$, and let $\vartheta = 2\theta \in [0, \frac29]$ be an admissible bound on $\nu_V$ for complementary series representations of $\GL_2(\mathbb{A}_{\Q(i)})$ (so $\vartheta = \frac{7}{32}$ by~\cite{BB11}).
+\begin{enumerate}
+  \item[\textup{(i)}] \textup{(Single level, cusp $\mathfrak{a} \in \{\infty, 1/s\}$).} For any $q = r s$ with $(r, s) \sim 1$, $q_0 \mid r$ ($Q = \N(q)$), $N, X \ge 1$, and arbitrary complex $(b_n)$,
+  \begin{equation}\label{eq:Thm4-chi}
+    \sum_{\substack{V \\ \nu_V > 0}}^{(\Gamma_0(q), \chi)} X^{\nu_V} \left|\sum_{N/2 < \N(n) \le N} b_n c_V^{\mathfrak{a}}(n; \nu_V, 0)\right|^2
+    \ll_\ep (Q_0 Q N)^\ep \left(1 + \frac{X N}{Q}\right)^{\vartheta} \left(1 + \frac{N}{Q}\right)^{1-\vartheta} \|b_N\|_2^2.
+  \end{equation}
+  \item[\textup{(ii)}] \textup{(Average over levels, smooth sequence at cusp $\infty$).} Let $H \ge 1 \ge \delta > 0$, and let $\alpha : \C \to \C$ be smooth, supported on $H/2 \le |z|^2 \le H$, and satisfy $(\delta |z|)^{j+k} \partial_x^j \partial_y^k \alpha(z) \ll_{j,k} 1$. For $Q \ge Q_0$, $X \ge 1$, $t \in \R$, put
+  \[
+    S_t^{(\chi)}(Q, X, H) := \sum_{\substack{Q/2 < \N(q) \le Q \\ q_0 \mid q}} \sum_{\substack{V \\ \nu_V > 0}}^{(\Gamma_0(q), \chi)} X^{\nu_V} \left|\sum_{H/2 < \N(h) \le H} \alpha(h) |h|^{2it} c_V^{\infty}(h; \nu_V, 0)\right|^2.
+  \]
+  Then for every $\ep > 0$, with $Q' := Q / Q_0$ and $Z(Q', H) := (Q')^2 / H + H$,
+  \begin{equation}\label{eq:Thm8-chi}
+    S_t^{(\chi)}(Q, X, H) \ll_\ep (Q X H)^\ep (\delta^{-1} + |t|)^{O(1)} \left(1 + \frac{X}{Z(Q', H)}\right)^{\vartheta} (Q' + H) H.
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $\chi(-1) = +1$, we have $\xi = 0$ and $p \in \Z$, so all archimedean Bessel transforms (and in particular $\mathbf{K}f(\nu, 0)$ for the complementary series $p_V = 0$, $\nu_V \in (0, \vartheta]$) coincide with~\cite{Wat13} uniformly for both $\chi(i) = +1$ and $\chi(i) = -1$.
+
+For~(i), by Lemma~\ref{lem:atkin-lehner}(i) it suffices to treat $\mathfrak{a} = \infty$. Combining Lemma~\ref{lem:kuz-even}(i) with Proposition~\ref{prop:unweighted-LS-chi} yields the exact nebentypus analogue of~\cite[Corollary to Theorems~1 and~2, (1.2.15)]{Wat13} with $(Q_0 Q N)^\ep$. Choosing a smooth radial $f(z) = \varphi(|z|)$ supported above $2\pi\sqrt{N}/Q^{1/2}$ makes the Kloosterman sum side void (since $|c| \ge Q^{1/2}$ for $c \in q\OO \setminus \{0\}$), proving~\eqref{eq:Thm4-chi} identically to~\cite[\S3]{Wat13}.
+
+For~(ii), write $q = q_0 q'$ ($Q'/2 < \N(q') \le Q'$). We establish~\eqref{eq:Thm8-chi} in three steps:
+\emph{Step~1 (Level-swapping recurrence).} Applying Lemma~\ref{lem:kuz-even}(i) (\cite[Theorem~12.3.2]{LG04}) at $(\infty, \infty)$ for $\Gamma_0(q_0 q')$ and swapping $q'$ with $c'$ in the symmetric sum $S_\chi(h_1, h_2; q_0 q' c')$ (where $\N(c') \asymp H X / (Q_0 Q') = H X / Q$), exactly as in~\cite[Theorem~7]{Wat13} and~\cite[(4.18)]{Dra17}, yields for $j \ge 2$ and $Q_1' \asymp H X / (Q_0 Q')$:
+\begin{equation}\label{eq:swap-rec-chi}
+  S_t^{(\chi)}(Q_0 Q', X, H) \ll_{\ep, j} \int_{-\infty}^{\infty} S_{t+u}^{(\chi)}(Q_0 Q_1', X, H) \frac{du}{(1+|u|)^j} + (Q X H)^\ep (Q' + Q_1' + H) H.
+\end{equation}
+\emph{Step~2 (Base bound via 2D Gaussian theta majorant on $\SL_2(\Z[i])$).} We claim that for all $Q' \ge 1$ and $X \ge 1$,
+\begin{equation}\label{eq:base-chi}
+  S_t^{(\chi)}(Q_0 Q', X, H) \ll_\ep (Q X H)^\ep (\delta^{-1} + |t|)^{O(1)} (Q' + H + X) H.
+\end{equation}
+If $X \le (\log(2 H))^3$, then $X^{\nu_V} \ll_\ep H^\ep$ and~\eqref{eq:base-chi} follows immediately from Proposition~\ref{prop:unweighted-LS-chi} summed over $q'$. Assume $X > (\log(2 H))^3$. Applying Lemma~\ref{lem:kuz-even}(i) with a radial bump $\varphi(|z|)$ supported on $|z|^2 \asymp X^{-1}$ ($\mathbf{K}f(\nu, 0) \gg X^\nu$), separating $h_1, h_2$ via Mellin inversion $\varphi(r) = \frac{1}{2\pi i} \int_{(0)} \breve{\varphi}(s)(r\sqrt{X})^{-s}\,ds$ ($\breve{\varphi}(i y) \ll_A (1+|y|)^{-A}$), setting $k := q_0 q' c'$ ($\N(k) \asymp K := H X$), opening $S_\chi(h_1, h_2; k)$, eliminating $|\overline{\chi}(d)| = 1$ by the triangle inequality, and bounding $\sum_{q_0 q' c' = k} 1 \le \tau_\OO(k) \ll_\ep K^\ep$ yields
+\begin{align*}
+  S_t^{(\chi)}(Q_0 Q', X, H)
+  &\ll_\ep (Q X H)^\ep (Q' + H) H \\
+  &\qquad + K^\ep \int_{-\infty}^{\infty} \frac{dy}{(1+|y|)^A} \sum_{\N(k) \asymp K} \frac{1}{\N(k)} \\
+  &\qquad\qquad \times \sum_{d \bmod k}^* \left|\sum_{h_1} \alpha_1(h_1)\e_{\C}\!\left(\frac{h_1 d}{k}\right)\right| \left|\sum_{h_2} \alpha_2(h_2)\e_{\C}\!\left(\frac{h_2 \overline{d}}{k}\right)\right|,
+\end{align*}
+where $\alpha_1(h) = \alpha(h)|h|^{2it - iy/2}$ and $\alpha_2(h) = \overline{\alpha}(h)|h|^{-2it - iy/2}$. Put $B := \delta^{-1} + |t| + |y| \ge 1$. If $H \le B^2$, the trivial bound $|\sum \alpha_j| \le H \le B^2$ gives $\ll B^4 K = B^4 X H$, proving~\eqref{eq:base-chi}. Otherwise set $H_B := H / B^2 > 1$. By 2D Poisson summation and 6-fold integration by parts,
+\[
+  \left|\sum_{h \in \OO} \alpha_j(h)\e_{\C}(h z)\right| \ll H\bigl(1 + \sqrt{H_B}\|z\|_\OO\bigr)^{-6} + B^4 H^{-1} \qquad (z \in \C/\OO).
+\]
+Using the nonnegative 2D Gaussian theta kernel
+\[
+  G_R(z) := \sum_{n \in \OO} e^{-\pi R |z - n|^2} = \frac{1}{R} \sum_{m \in \OO} e^{-\pi |m|^2 / R} \e_{\C}(m z) > 0,
+\]
+we majorize $(1 + \sqrt{H_B}\|z\|_\OO)^{-6} \ll \sum_{0 \le j \le \frac12 \log_2 H_B} 2^{-6j} G_{H_B / 2^{2j}}(z) + H_B^{-3}$, which converts $H(1 + \sqrt{H_B}\|z\|_\OO)^{-6}$ into the nonnegative Fourier series
+\[
+  \ll B^2 \sum_{0 \le j \le \frac12 \log_2 H_B} 2^{-4j} \sum_{m \in \OO} e^{-\pi 2^{2j} |m|^2 / H_B}\, \e_{\C}(m z) + B^6 H^{-2}.
+\]
+Inserting this majorant into the nonnegative sum over $d \bmod k$ and $\N(k) \asymp K$, smoothing $\N(k) \asymp K$ by a radial weight $w(\N(k)/K) \ge \1_{K/4 \le \N(k) \le 4K}$, and expanding the sum over $d \bmod k$ produces untwisted Kloosterman sums $S(m_1, m_2; k)$ on the full modular group $\Gamma_0(1) = \SL_2(\Z[i])$:
+\begin{itemize}
+  \item $m_1 = m_2 = 0$: $\ll B^4 \sum_{\N(k) \asymp K} \varphi_\OO(k)/\N(k) \ll B^4 K = B^4 X H$;
+  \item $m_1 = 0, m_2 \neq 0$ (or vice versa): $\ll B^4 \sum_{\N(k) \asymp K} \N(k)^{-1} \sum_{0 < \N(m_2) \le H (\log H)^2} \N(m_2, k) \ll B^4 K^\ep H$;
+  \item $m_1, m_2 \neq 0$: truncating at $\N(m_r) \le H (\log H)^2$ with negligible error and decomposing dyadically into $\N(m_r) \asymp \widetilde{M}_r \le H(\log H)^2$, we have $X_0 := K^2 / (\widetilde{M}_1 \widetilde{M}_2) \ge X^2 / (\log H)^4 \ge (\log H)^2 \ge 2$. Since $\Gamma_0(1) = \SL_2(\Z[i])$ has trivial character and \emph{no exceptional eigenvalues} ($\lambda_1(\SL_2(\Z[i])) \ge 1$; cf.~\cite[p.~111]{LG04}), Watt's published~\cite[Corollary to Theorems~1 and~2, (1.2.15)]{Wat13} (via Mellin separation of $w(\N(k)/K)$) yields $\ll B^4 (K H)^\ep (1 + \widetilde{M}_1^{1/2})(1 + \widetilde{M}_2^{1/2}) \widetilde{M}_1^{1/2} \widetilde{M}_2^{1/2} \ll B^4 (K H)^\ep H^2$.
+\end{itemize}
+Summing over $j_1, j_2$ and integrating over $y$ (with $A = 20$) establishes~\eqref{eq:base-chi}.
+
+\emph{Step~3 (Induction for all $Q', H \ge 1$).} For any $a \in [1, 2]$, consider the statement $\mathcal{H}(a)$: for all $Q', H, X \ge 1$ and $t \in \R$,
+\[
+  S_t^{(\chi)}(Q_0 Q', X, H) \ll_{\ep, a} (Q X H)^\ep (\delta^{-1}+|t|)^{O(1)} \left(1 + \frac{X}{H + (Q')^a H^{1-a}}\right)^{\vartheta} (Q' + H) H.
+\]
+The base case $\mathcal{H}(1)$ holds for all $Q', H, X \ge 1$ directly from~\eqref{eq:base-chi} (for $X \le Q' + H$) and the weight-change inequality $S_t^{(\chi)}(Q, X, H) \le \max(1, (X/Z)^\vartheta) S_t^{(\chi)}(Q, Z, H)$ (\cite[Theorem~6]{Wat13}, applied with $Z = Q' + H$ for $X > Q' + H$). Assume $\mathcal{H}(a)$ holds for some $a \in [1, 2)$, and set $a' := \frac{2 - \vartheta a}{1 + \vartheta(1 - a)} \in (a, 2)$. For $Q' \le H$, we have $H + (Q')^{a'} H^{1-a'} \asymp H$, so $\mathcal{H}(a')$ already follows from $\mathcal{H}(1)$. Suppose now $Q' > H$; by weight change it suffices to establish $S_t^{(\chi)}(Q_0 Q', X, H) \ll (Q X H)^\ep (\delta^{-1}+|t|)^{O(1)} Q' H$ for $X \le (Q')^{a'} H^{1-a'}$. Applying~\eqref{eq:swap-rec-chi} gives $Q_1' \asymp H X / (Q_0 Q') \le H X / Q' \le Q'$. We bound $S_{t+u}^{(\chi)}(Q_0 Q_1', X, H)$ using $\mathcal{H}(a)$:
+\begin{itemize}
+  \item If $Q_1' \le H$, then $\mathcal{H}(a)$ gives $\ll (1 + X/H)^\vartheta H^2$, which is $\ll Q' H$ whenever $X \le H (Q'/H)^{1/\vartheta}$; since $\vartheta \le \frac29$, we have $1/\vartheta \ge \frac92 > 2 > a'$, so this holds automatically for all $X \le (Q')^{a'} H^{1-a'}$.
+  \item If $Q_1' > H$, then $\mathcal{H}(a)$ gives $\ll (X H^{a-1})^\vartheta (Q_1')^{1 - \vartheta a} H$. Crucially, since $\vartheta \le \frac29$ and $a < 2$, we have $1 - \vartheta a > \frac59 > 0$, so $(Q_1')^{1 - \vartheta a}$ is strictly increasing in $Q_1'$ and therefore maximized at $Q_0 = 1$ (using $Q_1' \le H X / Q'$). Substituting $Q_1' \le H X / Q'$ yields $(X H^{a-1})^\vartheta (H X / Q')^{1 - \vartheta a} H = X^{1 + \vartheta(1-a)} H^{1-\vartheta} (Q')^{\vartheta a - 1} H \le Q' H$ precisely because $X \le (Q')^{a'} H^{1-a'}$ and $\frac{1-\vartheta}{1+\vartheta(1-a)} = a' - 1$.
+\end{itemize}
+Thus $\mathcal{H}(a) \implies \mathcal{H}(a')$. Iterating $a_{n+1} = \frac{2 - \vartheta a_n}{1 + \vartheta(1 - a_n)}$ from $a_0 = 1$ gives $a_n \uparrow 2$ (absorbing $(Q')^{2-a_n} \ll Q^\ep$ for $n = n(\ep)$), which establishes~\eqref{eq:Thm8-chi}.
+\end{proof}
+
+\subsection{Exact equivalence of Watt's Theorem~10 kernels and proof of Theorem~\ref{thm:quintilinear-Zi}}
+
+\begin{lemma}[Exact spectral-kernel equivalence]\label{lem:watt-dpr}
+Let $C, D, N, R, S > 0$ and $v \in \R$. Put $L := S C / D$, $Q := R S$, and $X^2 := C D R S / N$. Define Watt's regular and exceptional Theorem~10 kernels (normalized by the Poisson prefactor $L^{-2}$) by
+\[
+  K_{\mathrm{reg, W}}^2 := \frac{C^2 S}{L}(L + Q)(N + Q), \qquad
+  K_{\mathrm{exc, W}}^2 := K_{\mathrm{reg, W}}^2 \left(\frac{X^2}{(1 + Q/N)(1 + Q/L)^2 L}\right)^v.
+\]
+Then identically
+\begin{align}
+  K_{\mathrm{reg, W}}^2 &= C S (R S + N)(C + R D), \label{eq:watt-reg}\\
+  K_{\mathrm{exc, W}}^2 &= C^{1+2v} D S \bigl((R S + N) R\bigr)^{1-v} \left(\frac{C + R D}{R D}\right)^{1-2v}. \label{eq:watt-exc}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Substituting $L = SC/D$ and $Q = RS$ gives $\frac{C^2 S}{L}(L+Q) = C D (\frac{SC}{D} + RS) = CS(C + RD)$, proving~\eqref{eq:watt-reg}. For~\eqref{eq:watt-exc}, $(1+Q/N)(1+Q/L)^2 L = \frac{S(N+RS)(C+RD)^2}{N C D}$, so the base inside $(\cdot)^v$ simplifies identically to $\frac{C^2 D^2 R}{(C+RD)^2(RS+N)}$, and collecting powers of $C, D, R, (RS+N), (C+RD)$ yields~\eqref{eq:watt-exc} (formally certified in Lean~4 as \texttt{watt\_dpr\_spectral\_equivalence}).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:quintilinear-Zi}]
+Decompose $s$ into residue classes $s \equiv s_0 \pmod{q_0}$ (losing a factor $\varphi_\OO(q_0)^{1/2} \le Q_0^{1/2}$ by Cauchy--Schwarz at the end). Applying 2D Poisson summation to $d \equiv d_0 \pmod{q_0}$ modulo $q_0 s c$ (identically to~\cite[\S4.3.3]{Dra17}) yields a zero-frequency contribution $\mathcal{A}_0 \ll Q_0^{-2} D (N R)^{1/2} \|b_{N,R,S}\|_2$ (implementing the correction of~\cite{BFI19}, producing the term $D^2 N R$ in~\eqref{eq:K-Zi}), a negligible tail $\N(m) > M := (Q_0 S C D)^{\ep+O(\ep_0)} Q_0 S C / D$, and dyadic frequency sums $\mathcal{B}(M_1)$ ($1 \le M_1 \le M$) with $0 < \N(m) \asymp M_1$. Detecting $c \equiv c_0 \pmod{q_0}$ via the $\varphi_\OO(q_0)$ characters $\chi$ of $(\OO/q_0\OO)^\times$ gives
+\begin{align*}
+  |\mathcal{B}(M_1)| &\ll \frac{D}{S C Q_0} \max_{\chi \bmod q_0} \Biggl|\sum_{r, s} \sum_{n} b_{n, r, s} \sum_{\N(m) \asymp M_1} A(m) \\
+  &\qquad\qquad \times \sum_{(c, q_0 r) \sim 1} \overline{\chi}(c)\, g_1(c, m, n, r, s)\, S(n\overline{r}, -m\overline{q_0}; s c)\Biggr|.
+\end{align*}
+By Lemma~\ref{lem:odd-vanish}, \emph{every odd character $\chi(-1) = -1$ vanishes identically}, so the maximum is restricted to even characters $\chi(-1) = +1$. Separating variables in $g_1$ via 2D Fourier/Mellin inversion as in~\cite[Proposition~4.13]{Dra17} and applying Lemma~\ref{lem:atkin-lehner}(iii) with $r' = q_0 r$ ($q_0 \mid r'$, $(r', s) \sim 1$) converts the inner sum into $S_{\infty, 1/s}^{(\chi)}(n, -m; c s \sqrt{r'})$ for $\Gamma_0(q_0 r s)$ with even nebentypus $\chi$.
+
+Applying Lemma~\ref{lem:kuz-even}(ii) (the $(\infty, 1/s)$ Kloosterman-to-spectral sum formula) together with Proposition~\ref{prop:unweighted-LS-chi} (for the regular spectrum) and Cauchy--Schwarz over $(r, s, V)$ (for the complementary spectrum) splits the exceptional sum into $S_u^{\infty, (\chi)}(Q_0 R S, Z, M_1)$ and $S_y^{*, (\chi)}(R, S; Z'; N)$ exactly as in~\cite[Lemma~9.3, (9.25)--(9.35)]{Wat13}, with
+\begin{equation}\label{eq:Z-choice}
+  Z = Z(R S, M_1) = \frac{(R S)^2}{M_1} + M_1, \qquad
+  Z' = \frac{X_{\mathrm{W}}^2}{Z}, \qquad
+  X_{\mathrm{W}}^2 = \frac{C^2 S^2 Q_0 R}{16\pi^4 M_1 N} \ge 4
+\end{equation}
+(since $M_1 \le M \approx Q_0 S C / D$, our hypothesis $C D R S \ge 64\pi^4 N$ ensures $X_{\mathrm{W}}^2 \ge 4$). Crucially, in $S_y^{*, (\chi)}$ the single-level bound~\eqref{eq:Thm4-chi} of Proposition~\ref{prop:weighted-LS-chi}(i) is applied individually for each pair $(r, s)$ to the vector $n \mapsto b_{n, r, s}$, summing to $\sum_{r,s} \|b_{\cdot, r, s}\|_2^2 = \|b_{N, R, S}\|_2^2$ with \emph{no product-coefficient assumption} on $b_{n, r, s}$, while $S_u^{\infty, (\chi)}$ is bounded by Proposition~\ref{prop:weighted-LS-chi}(ii) (using $Q_0 R S \ge \max(\sqrt{N}, \sqrt{M_1})$). Combining the resulting regular and exceptional bounds via Lemma~\ref{lem:watt-dpr} (with $v = 2\theta$, noting that the $Q_0$-factors cancel via $Q_0^{2\theta - 1}((N + Q_0 R S)/(N + R S))^{1-2\theta} = ((N/Q_0 + R S)/(N + R S))^{1-2\theta} \le 1$) and multiplying by $Q_0^{1/2}$ from the $s_0 \bmod q_0$ decomposition gives (in fact with $Q_0^{1/2} K \le Q_0^{3/2} K$; verified symbolically in \texttt{verify\_\allowbreak one\_\allowbreak level\_\allowbreak density\_\allowbreak Qi.py}) the estimate~\eqref{eq:quintilinear-Zi}--\eqref{eq:K-Zi}.
+\end{proof}
+
+\section{Gaussian Primes in Arithmetic Progressions and Proofs of Theorem~\ref{thm:main} and Corollary~\ref{cor:nonvan}}\label{sec:dispersion}
+
+We now prove Proposition~\ref{prop:primes-ap-Zi}, following the structure of~\cite[\S4]{DPR23} adapted to $\OO = \Z[i]$. Write $X = Q^{2+\varpi}$ with $-o(1) \le \varpi \le \kappa + o(1)$, and $R = X^\rho$.
+
+\subsection{Combinatorial trichotomy over \texorpdfstring{$\Z[i]$}{Z[i]}}
+Since $\Z[i]$ is a unique factorization domain, Heath-Brown's identity~\cite[Proposition~13.3]{IK04} with $J = 4$ holds verbatim for $\Lambda_\OO(\mathfrak{a})$ on ideals of norm $\N(\mathfrak{a}) \asymp X$. Combining it with the combinatorial trichotomy~\cite[Lemma~4.1]{DPR23} (formally certified in Lean~4 for arbitrary finite $J$ as \texttt{combinatorial\_trichotomy}) yields: for any $\lambda, \sigma, \delta \ge 0$ satisfying
+\begin{equation}\label{eq:comb-hyp}
+  \delta < \frac{1}{12}, \qquad \sigma \le \frac{1}{6} - \frac{\delta}{2}, \qquad 2\lambda + \sigma < \frac{1}{3},
+\end{equation}
+and $u(\mathfrak{a}) := \sum_{\mathfrak{w}} \Psi(\N(\mathfrak{w})/W) \ud_R(\mathfrak{a}, \mathfrak{b}\mathfrak{w})$, we have
+\[
+  \left|\sum_{\mathfrak{a} \subseteq \OO} \Lambda_\OO(\mathfrak{a}) f\!\left(\frac{\N(\mathfrak{a})}{X}\right) u(\mathfrak{a})\right| \ll (\log X)^8 (T_1 + T_2 + T_{\mathrm{II}}),
+\]
+where:
+\begin{itemize}
+  \item $T_1$ (Type~$d_1$): $\sum_{\N(\mathfrak{m}) \sim M} \beta_{\mathfrak{m}} \sum_{\mathfrak{n}} g(\N(\mathfrak{n})/N) u(\mathfrak{m}\mathfrak{n})$ with $N \gg X^{1/3+\lambda}$, $M N \asymp X$;
+  \item $T_2$ (Type~$d_2$): $\sum_{\N(\mathfrak{l}) \sim L} \beta_{\mathfrak{l}} \sum_{\mathfrak{m}, \mathfrak{n}} g_1(\N(\mathfrak{m})/M) g_2(\N(\mathfrak{n})/N) u(\mathfrak{l}\mathfrak{m}\mathfrak{n})$ with $X^{1/3-\delta} \ll N \le M \ll X^{1/3+\lambda}$, $L M N \asymp X$;
+  \item $T_{\mathrm{II}}$ (Type~II): $\sum_{\N(\mathfrak{m}) \sim M} \sum_{\N(\mathfrak{n}) \sim N} \alpha_{\mathfrak{m}} \beta_{\mathfrak{n}} u(\mathfrak{m}\mathfrak{n})$ with $X^\sigma \ll N \ll X^{1/3-\delta}$, $M N \asymp X$;
+\end{itemize}
+and $|\alpha_{\mathfrak{m}}|, |\beta_{\mathfrak{m}}| \le \tau_\OO(\mathfrak{m})^8$.
+
+\subsection{Type~\texorpdfstring{$d_1$}{d1} sums over \texorpdfstring{$\Z[i]$}{Z[i]}}
+By Lemma~\ref{lem:ray-orthog}(i), for $\N(b w) > 4$, the condition $\mathfrak{m}\mathfrak{n} \in P_{\Q(i)}((bw))$ is equivalent to $m n \equiv 1 \pmod{bw}$ over elements $n \in \Z[i]$ (for primary $m, b, w$). Applying 2D Poisson summation in $n \in \Z[i]$ modulo $b w$ and~\eqref{eq:PV-Zi} for the character sum over $\N(\cond(\chi)) \le R$, the zero frequency cancels and we obtain
+\begin{align*}
+  T_1(M, N) &= \frac{N}{\N(b)} \sum_{w} \frac{1}{\N(w)} \Psi\!\left(\frac{\N(w)}{W}\right) \sum_{\substack{\N(m) \sim M \\ (m, bw) \sim 1}} \beta_m \\
+  &\qquad \times \sum_{0 < \N(h) \le W^{1+\ep}/N} \widehat{g}\!\left(\frac{\sqrt{N} h}{b w}\right) \e_{\C}\!\left(\frac{\overline{m} h}{b w}\right) + O(M R^{3/2} Q^\ep).
+\end{align*}
+Applying Gaussian-integer reciprocity $\frac{\overline{m} h}{b w} \equiv -\frac{\overline{b w} h}{m} + \frac{h}{m b w} \pmod{\OO}$ (with $\left|\frac{h}{m b w}\right| \ll \frac{1}{\sqrt{X}}$ contributing $O(Q^{1+\ep} N^{-1})$), interchanging sums, and applying 2D Poisson summation in $w \in \Z[i]$ modulo $m$ with the Weil bound for Kloosterman sums over $\Z[i]$ gives
+\[
+  \sum_{(w, m) \sim 1} \widetilde{\Psi}(w)\, \e_{\C}\!\left(-\frac{\overline{b w} h}{m}\right) \ll Q^\ep \bigl(\N(h, m) W M^{-1} + \N(h, m)^{1/2} M^{1/2}\bigr),
+\]
+whence $T_1(M, N) \ll Q^{1+\ep} + M^{3/2} Q^\ep + M R^{3/2} Q^\ep$. This is $\ll Q^{1-\ep}\sqrt{X}$ whenever
+\begin{equation}\label{eq:hyp-T1-Zi}
+  \lambda > \frac{\varpi}{3(2+\varpi)}, \qquad \rho < \frac{4+\varpi}{9(2+\varpi)}.
+\end{equation}
+
+\subsection{Type~\texorpdfstring{$d_2$}{d2} sums over \texorpdfstring{$\Z[i]$}{Z[i]}}
+Applying 2D Poisson summation in $m \in \Z[i]$ modulo $b w$, using~\eqref{eq:PV-Zi} (error $O(L N R^{3/2} Q^\ep)$), applying reciprocity $\e_{\C}(\frac{\overline{\ell n} h}{b w}) = \e_{\C}(-\frac{\overline{b w} h}{\ell n}) + O(H^{1/2} (L N W)^{-1/2})$ (total error $O(Q^{1+\ep})$), and separating $h$ and $w$ via the 2D Fourier integral
+\[
+  \widehat{g}_1\!\left(\frac{\sqrt{M}\, h}{b w}\right) = \frac{\N(w)}{M} \int_{\C} g_1\!\left(\frac{\N(w y)}{M}\right) \e_{\C}\!\left(-\frac{h y}{b}\right) dy
+\]
+yields
+\begin{align*}
+  T_2(M, N, L) &\ll L N R^{3/2} Q^\ep + Q^{1+\ep} \\
+  &\qquad + \frac{M}{\N(b) W} \sup_{\N(y) \asymp M/W} \left|\sum_{\ell, h, w, n} \beta_\ell \e_{\C}\!\left(-\frac{h y}{b}\right) \widetilde{g}(w, n)\, \e_{\C}\!\left(-\frac{\overline{b w} h}{\ell n}\right)\right|.
+\end{align*}
+Applying Theorem~\ref{thm:quintilinear-Zi} with $q_0 = 1$ (where Watt's published Theorem~10~\cite[(1.4.12)]{Wat13} applies directly; note that for $(C, D, N_{\mathrm{Thm}}, R_{\mathrm{Thm}}, S_{\mathrm{Thm}}) \leftrightarrow (N, W, H, \N(b), L)$ with $H = W^{1+\ep}/M$, $L M N \asymp X$, and radial $\widetilde{g}(w, n)$, the range hypotheses $R_{\mathrm{Thm}} S_{\mathrm{Thm}} \ge \max(\sqrt{H}, \sqrt{L N / W})$ and $C D R_{\mathrm{Thm}} S_{\mathrm{Thm}} / N_{\mathrm{Thm}} = N W \N(b) L / H \asymp X W^{-\ep} \asymp Q^{2+\varpi-\ep} \gg 64\pi^4$ hold with polynomial margins since $\lambda < 1/6$) gives
+\[
+  T_2(M, N, L) \ll L N R^{3/2} Q^\ep + Q^\ep \bigl(\sqrt{X} L + \sqrt{M} N L^{5/4} + L^{1/2} W\bigr),
+\]
+which is $\ll Q^{1-\ep}\sqrt{X}$ whenever
+\begin{equation}\label{eq:hyp-T2-Zi}
+  \delta < \frac{1}{12} - \frac{\varpi}{2(2+\varpi)}, \qquad \lambda < \frac{1}{6} - \frac{\varpi}{2(2+\varpi)}, \qquad \rho < \frac16.
+\end{equation}
+
+\subsection{Type~II dispersion sums over \texorpdfstring{$\Z[i]$}{Z[i]}}
+Interchanging sums and applying Cauchy--Schwarz in $m \in \Z[i]$ ($\N(m) \asymp M$) yields $T_{\mathrm{II}}(M, N)^2 \ll M (\log M)^{O(1)} \mathcal{D}$, where $\mathcal{D} = \mathcal{D}_1 - 2\Ree \mathcal{D}_2 + \mathcal{D}_3$ is the Gaussian-integer dispersion expansion analogous to~\cite[\S4.4]{DPR23}, and we must prove $\mathcal{D} \ll N Q^{2-\ep}$.
+
+\begin{itemize}
+  \item \emph{Evaluation of $\mathcal{D}_3$ and $\mathcal{D}_2$:} Applying 2D Poisson summation in $m \in \Z[i]$ modulo $b[w_1, w_2]$ and~\eqref{eq:PV-Zi} verbatim as in~\cite[\S4.4.1--\S4.4.2]{DPR23} yields $\mathcal{D}_3 = \mathcal{M}_3 + O(Q^\ep N^2 R^5)$ and $\mathcal{D}_2 = \mathcal{M}_3 + O(R^{3/2} N^2 Q^{1+\ep})$, both $\ll N Q^{2-\ep}$ under
+  \begin{equation}\label{eq:hyp-D23-Zi}
+    \rho < \frac{4-\varpi}{15(2+\varpi)}, \qquad \rho < \frac23\lambda + \frac{2(1-\varpi)}{9(2+\varpi)}.
+  \end{equation}
+  \item \emph{Evaluation of $\mathcal{D}_1$:} In $\mathcal{D}_1$, the simultaneous congruences $m n_1 \equiv 1 \pmod{b w_1}$ and $m n_2 \equiv 1 \pmod{b w_2}$ force $n_1 \equiv n_2 \pmod{b (w_1, w_2)}$. Using unique factorization in $\Z[i]$ (with primary representatives), write $d = (n_1, n_2)$, $n_1 = d d_1 \nu_1$ ($d_1 \mid d^\infty$, $(d, \nu_1) \sim 1$), $n_2 = d \nu_2$, $q_0 = (w_1, w_2)$, $w_j = q_0 q_j$. Trivial lattice counting in $\Z[i]$ discards dyadic ranges with $\N(d d_1) \gg X Q^{-2+\ep}$ or $\N(q_0) \gg X Q^{-2+\ep}$ (provided $N \gg X Q^{-2+\ep}$). For the remaining ranges $\N(d d_1), \N(q_0) \ll Y Q^\ep$ ($Y := Q^\varpi$), 2D Poisson summation in $m \in \Z[i]$ modulo $\tilde{q} = b q_0 q_1 q_2$ extracts the main term $\mathcal{M}_1$ from $h = 0$ and leaves nonzero frequencies $0 < \N(h) \le H := Q^{2+\ep}/(\N(q_0) M)$ with phase $\e_{\C}(h \mu / \tilde{q})$. Writing $d_1 \nu_1 - \nu_2 = b q_0 t$, $\mu d d_1 \nu_1 = 1 + b q_0 q_1 \ell$, and $\mu d \nu_2 = 1 + b q_0 q_2 m$ in $\Z[i]$, Gaussian-integer CRT gives
+  \begin{equation}\label{eq:recip-D1-Zi}
+    \frac{\mu}{\tilde{q}} \equiv \frac{1}{d d_1 \nu_1 \tilde{q}} + \frac{d_1 \nu_1 - \nu_2}{b q_0} \frac{\overline{q_1 \nu_2 d d_1}}{\nu_1 q_2} - \frac{\overline{b q_0 q_1 \nu_1 q_2}}{d d_1} \pmod{\OO}
+  \end{equation}
+  (verified to $4.7 \times 10^{-16}$ in \texttt{verify\_\allowbreak one\_\allowbreak level\_\allowbreak density\_\allowbreak Qi.py}). Lifting the ideal sums over $\mathfrak{q}_1, \mathfrak{q}_2$ to all Gaussian integer generators $q_1, q_2 \in \OO \setminus \{0\}$ (dividing by $16$) makes
+  \[
+    g(q_2, q_1) = \Psi\!\left(\frac{\N(q_0 q_2)}{W}\right) \Psi\!\left(\frac{\N(q_0 q_1)}{W}\right) f\!\left(\frac{t\,\N(q_0^2 q_1 q_2)}{W^2}\right)
+  \]
+  radial in both $q_1$ and $q_2$, hence jointly even~\eqref{eq:g-even}. Separating $q_1, q_2$ into residue classes $\lambda_1, \lambda_2 \pmod{d d_1}$, we apply Theorem~\ref{thm:quintilinear-Zi} with modulus $q^* = d d_1$ and parameters
+  \[
+    (C, D, N_{\mathrm{Thm}}, R_{\mathrm{Thm}}, S_{\mathrm{Thm}}) = \left(\frac{W}{Q_0},\; \frac{W}{Q_0},\; \frac{H N}{\N(d b) Q_0},\; N D_1,\; \frac{N}{D D_1}\right).
+  \]
+  Both range hypotheses of Theorem~\ref{thm:quintilinear-Zi} hold with large margins: since $N \gg Q^{\varpi+\ep} > D$, we have $Q^* R_{\mathrm{Thm}} S_{\mathrm{Thm}} = N^2 D_1 \ge \max\bigl(\sqrt{N_{\mathrm{Thm}}}, \sqrt{Q^* S_{\mathrm{Thm}}}\bigr) = \max\bigl(N/(\sqrt{Y D}\,Q_0), \sqrt{N}\bigr)$, and $C D R_{\mathrm{Thm}} S_{\mathrm{Thm}} / N_{\mathrm{Thm}} = (W/Q_0)^2 (N^2/D) / (H N / (\N(d b) Q_0)) \asymp X Q^{-\ep} = Q^{2+\varpi-\ep} \gg 64\pi^4$. Using
+  \[
+    \|b_{N,R,S}\|_2^2 \ll Q^\ep \bigl(N^3 Y^{-1} D^{-2} D_1^{-1} Q_0^{-2} + N^2 Y^{-1} D^{-1} D_1^{-1} Q_0^{-1}\bigr)
+  \]
+  and summing dyadically over $Q_0, D, D_1 \ll Y Q^\ep$ yields $\mathcal{D}_1 = \mathcal{M}_1 + O(Q^{2-\ep} N)$ whenever
+  \begin{equation}\label{eq:TII-four-Zi}
+    N \ll Q^{-\ep} \min\!\left(Q Y^{-9/2},\; Q^{2/3} Y^{-8/3},\; Q^{\frac{1-2\theta}{1-3\theta}} Y^{-\frac{4-\theta}{1-3\theta}},\; Q^{2/3} Y^{-\frac{7-2\theta}{3(1-2\theta)}}\right).
+  \end{equation}
+  \item \emph{Cancellation of $\mathcal{M}_1 - \mathcal{M}_3$:} Exactly as in~\cite[\S4.4.4]{DPR23} via Huxley's large sieve over $\Z[i]$, $|\mathcal{M}_1 - \mathcal{M}_3| \ll Q^\ep (X + N X R^{-2}) \ll Q^{2-\ep} N$ whenever $N \gg Q^{\varpi + \ep}$ and $R \gg Q^{\varpi/2 + \ep}$.
+\end{itemize}
+
+\subsection{Proof of Proposition~\ref{prop:primes-ap-Zi}, Theorem~\ref{thm:main}, and Corollary~\ref{cor:nonvan}}
+Combining~\eqref{eq:comb-hyp}, \eqref{eq:hyp-T1-Zi}, \eqref{eq:hyp-T2-Zi}, \eqref{eq:hyp-D23-Zi}, and~\eqref{eq:TII-four-Zi} with $\theta = \frac{7}{64}$~\cite{BB11}, the upper bound $\delta < \frac{1}{12} - \frac{\varpi}{2(2+\varpi)}$ from~\eqref{eq:hyp-T2-Zi} overlaps with the four lower bounds on $\delta = \frac13 - \log_X N$ from~\eqref{eq:TII-four-Zi} if and only if each exponent $B_k(\varpi)$ of $Q$ in~\eqref{eq:TII-four-Zi} exceeds $\frac12 + \frac34 \varpi$. At $\theta = \frac{7}{64}$, these four conditions are
+\[
+  \varpi < \frac{2}{21}, \qquad \varpi < \frac{2}{41}, \qquad \varpi < \frac{38}{375}, \qquad \varpi < \frac{50}{1093},
+\]
+the tightest being $\varpi < \frac{50}{1093}$ (formally certified in Lean~4 by \texttt{exponents\_blomer\_brumley}, which constructs explicit parameters $(\lambda, \delta, \sigma, \rho)$ simultaneously satisfying all~16 inequalities for every $\varpi \in (0, \frac{50}{1093})$). This proves Proposition~\ref{prop:primes-ap-Zi}, and hence Theorem~\ref{thm:main}.
+
+For Corollary~\ref{cor:nonvan}, assume GRH for ray class $L$-functions of $\Q(i)$, so every nontrivial zero satisfies $\rho_\chi = \frac12 + i\gamma_\chi$ with $\gamma_\chi \in \R$. For any $0 < \kappa < \frac{50}{1093}$, pick $\lambda > 1$ with $\kappa' := 2(\lambda - 1) + \lambda \kappa \in (0, \frac{50}{1093})$ and set $\widetilde{\phi}(x) = \lambda (\frac{\sin(\pi(2+\kappa)x)}{\pi(2+\kappa)x})^2$ convolved with a nonnegative approximation of unity $u$ so that $\phi \ge 0$, $\phi(0) \ge 1$, $\supp\widehat{\phi} \subset (-2-\kappa', 2+\kappa')$, and $\widehat{\phi}(0) = \lambda(2+\kappa')^{-1} = (2+\kappa)^{-1}$. From $1 - \sum_{\gamma_\chi} \phi(\frac{\log Q}{2\pi}\gamma_\chi) \le \1(L(\frac12, \chi) \neq 0)$ and Theorem~\ref{thm:main}, letting $\kappa \to (\frac{50}{1093})^-$ yields the non-vanishing proportion $\ge 1 - (2 + \frac{50}{1093})^{-1} - o(1) = \frac{1143}{2236} - o(1) > 0.51118 - o(1)$ (\texttt{grh\_nonvanishing\_certificates}). \qed
+
+\section{Computational and Formal Verification}\label{sec:verification}
+
+Two independent verification artifacts accompany this manuscript:
+\begin{enumerate}
+  \item \texttt{scripts/verify\_\allowbreak one\_\allowbreak level\_\allowbreak density\_\allowbreak Qi.py}: verifies symbolically in SymPy the exact identity $K_{\mathrm{reg,W}}^2 / K_{\mathrm{reg,DPR}}^2 = 1$ and $K_{\mathrm{exc,W}}^2 / K_{\mathrm{exc,DPR}}^2 = 1$ (Lemma~\ref{lem:watt-dpr}); derives all three spectral-gap thresholds ($\frac{50}{1093}$, $\frac{14}{307}$, $\frac{2}{41}$) and GRH non-vanishing bounds ($\frac{1143}{2236}$, $\frac{321}{628}$, $\frac{43}{84}$); checks Watt's hypotheses~\cite[(1.4.6)--(1.4.7)]{Wat13}, the level-swapping induction $a_n \to 2$ ($1 - \vartheta a_n > 5/9$), and exact $Q_0$-cancellation in Theorem~\ref{thm:quintilinear-Zi}; and numerically tests Lemma~\ref{lem:odd-vanish} (vanishing of all odd characters $\chi(-1) = -1$ modulo $q_0 = 3$), Lemma~\ref{lem:atkin-lehner} ($S_{1/s,1/s}^{(\chi)} = S_{\infty,\infty}^{(\overline{\chi})}$ and~\eqref{eq:cusp-switch-Zi}), the CRT reciprocity~\eqref{eq:recip-D1-Zi}, and ray class orthogonality with the 1-to-1 generator bijection modulo $\mathfrak{f} = (2+i)(3+2i)$ ($\N(\mathfrak{f}) = 65$) to machine precision ($< 3 \times 10^{-14}$).
+  \item \texttt{lean/OneLevelDensityQi.lean}: compiles under Lean~4 with Mathlib with zero \texttt{sorry}, zero warnings, and standard axioms only (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), formally certifying six theorems:
+  \begin{itemize}
+    \item \texttt{combinatorial\_trichotomy} (Heath-Brown's combinatorial trichotomy for arbitrary finite $J$);
+    \item \texttt{watt\_dpr\_spectral\_equivalence} (Lemma~\ref{lem:watt-dpr});
+    \item \texttt{exponents\_blomer\_brumley}, \texttt{exponents\_kim\_shahidi}, and\\ \texttt{exponents\_selberg}: simultaneous existence of $(\lambda, \delta, \sigma, \rho)$ satisfying all~16 inequalities of \texttt{AdmissibleExponents} for every $0 < \varpi < \kappa_{\max}$;
+    \item \texttt{grh\_nonvanishing\_certificates} (Corollary~\ref{cor:nonvan}'s rational bounds).
+  \end{itemize}
+  The analytic spectral and dispersion estimates are proved on paper in Sections~\ref{sec:reduction}--\ref{sec:dispersion}.
+\end{enumerate}
+
+\begin{thebibliography}{99}
+
+\bibitem{Arz26e}
+L.~Arzeno,
+\emph{A seven-channel Fock-space mollifier for central non-vanishing of Dirichlet and ray class $L$-functions beyond $1/3$ and $5/13$},
+Zenodo preprint (2026), \url{https://doi.org/10.5281/zenodo.25551494}.
+
+\bibitem{BB11}
+V.~Blomer and F.~Brumley,
+\emph{On the Ramanujan conjecture over number fields},
+Ann. of Math. (2) \textbf{174} (2011), no.~1, 581--605.
+
+\bibitem{BFI86}
+E.~Bombieri, J.~B.~Friedlander, and H.~Iwaniec,
+\emph{Primes in arithmetic progressions to large moduli},
+Acta Math. \textbf{156} (1986), 203--251.
+
+\bibitem{BFI19}
+E.~Bombieri, J.~B.~Friedlander, and H.~Iwaniec,
+\emph{Corrigendum to ``Primes in arithmetic progressions to large moduli''},
+Acta Math. \textbf{223} (2019), 203--204.
+
+\bibitem{BM03}
+R.~W.~Bruggeman and Y.~Motohashi,
+\emph{Sum formula for Kloosterman sums and fourth moment of the Dedekind zeta-function over the Gaussian number field},
+Funct. Approx. Comment. Math. \textbf{31} (2003), 23--92.
+
+\bibitem{DI82}
+J.-M.~Deshouillers and H.~Iwaniec,
+\emph{Kloosterman sums and Fourier coefficients of cusp forms},
+Invent. Math. \textbf{70} (1982), 219--288.
+
+\bibitem{Dra17}
+S.~Drappeau,
+\emph{Sums of Kloosterman sums in arithmetic progressions, and the error term in the dispersion method},
+Proc. Lond. Math. Soc. (3) \textbf{114} (2017), no.~4, 684--732.
+
+\bibitem{DPR23}
+S.~Drappeau, K.~Pratt, and M.~Radziwi\l\l,
+\emph{One-level density estimates for Dirichlet $L$-functions with extended support},
+Algebra Number Theory \textbf{17} (2023), no.~4, 805--830 (arXiv:2002.11968v2).
+
+\bibitem{FM15}
+D.~Fiorilli and S.~J.~Miller,
+\emph{Surpassing the ratios conjecture in the $1$-level density of Dirichlet $L$-functions},
+Algebra Number Theory \textbf{9} (2015), no.~1, 13--52.
+
+\bibitem{Fou85}
+\'E.~Fouvry,
+\emph{Th\'eor\`eme de Brun--Titchmarsh; application au th\'eor\`eme de Fermat},
+Invent. Math. \textbf{79} (1985), 383--407.
+
+\bibitem{GZ21}
+P.~Gao and L.~Zhao,
+\emph{Moments and one level density of certain unitary families of Hecke $L$-functions},
+J. Th\'eor. Nombres Bordeaux \textbf{33} (2021), no.~1, 1--16.
+
+\bibitem{HB82}
+D.~R.~Heath-Brown,
+\emph{Prime numbers in short intervals and a generalized Vaughan identity},
+Canad. J. Math. \textbf{34} (1982), 1365--1377.
+
+\bibitem{HR03}
+C.~P.~Hughes and Z.~Rudnick,
+\emph{Linear statistics of low-lying zeros of $L$-functions},
+Q. J. Math. \textbf{54} (2003), no.~3, 309--333.
+
+\bibitem{Hux68}
+M.~N.~Huxley,
+\emph{The large sieve inequality for algebraic number fields},
+Mathematika \textbf{15} (1968), 178--187.
+
+\bibitem{IK04}
+H.~Iwaniec and E.~Kowalski,
+\emph{Analytic Number Theory},
+AMS Colloquium Publications, vol.~53, American Mathematical Society, Providence, RI, 2004.
+
+\bibitem{KS99}
+N.~M.~Katz and P.~Sarnak,
+\emph{Zeroes of zeta functions and symmetry},
+Bull. Amer. Math. Soc. (N.S.) \textbf{36} (1999), no.~1, 1--26.
+
+\bibitem{LG04}
+H.~Lokvenec-Guleska,
+\emph{Sum formula for $\SL_2$ over imaginary quadratic number fields},
+Ph.D. thesis, Utrecht University, 2004, \url{https://dspace.library.uu.nl/handle/1874/1154}.
+
+\bibitem{Wat13}
+N.~Watt,
+\emph{Weighted spectral large sieve inequalities for Hecke congruence subgroups of $\SL(2, \Z[i])$},
+Funct. Approx. Comment. Math. \textbf{48} (2013), no.~2, 213--376 (arXiv:1302.3127).
+
+\bibitem{Wat14}
+N.~Watt,
+\emph{Spectral large sieve inequalities for Hecke congruence subgroups of $\SL(2, \Z[i])$},
+J. Number Theory \textbf{140} (2014), 349--424 (arXiv:1302.3112).
+
+\bibitem{YZ26}
+T.~Ye and X.~Zhuang,
+\emph{Nonvanishing of ray class $L$-functions},
+arXiv:2609.18220v2 [math.NT], 2026.
+
+\end{thebibliography}
+
+\end{document}
